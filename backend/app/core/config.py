@@ -55,13 +55,6 @@ class Settings(BaseSettings):
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
 
-    model_path: str = str(
-        BASE_DIR /
-        "ml" /
-        "artifacts" /
-        "model.pkl"
-    )
-
     jwt_secret: str = (
         "dev-secret-change-me-in-production"
     )

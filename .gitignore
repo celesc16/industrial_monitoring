@@ -10,7 +10,6 @@ __pycache__/
 venv/
 .venv/
 *.db
-backend/app/ml/artifacts/*.pkl
 .pytest_cache/
 
 # --- Sistema y Editores ---

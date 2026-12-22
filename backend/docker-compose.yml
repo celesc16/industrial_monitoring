@@ -19,8 +19,6 @@ services:
       - .env
     environment:
       MQTT_BROKER: mosquitto
-    volumes:
-      - ./app/ml/artifacts:/code/app/ml/artifacts
     depends_on:
       - mosquitto
     restart: unless-stopped
