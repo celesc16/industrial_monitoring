@@ -1,8 +1,8 @@
-# Backend — Sistema de Monitoreo Industrial
+# Backend — Monitoreo de cadena de frío
 
-API desarrollada con **FastAPI** para un sistema de monitoreo industrial en tiempo real.
+API desarrollada con **FastAPI** para monitorear equipos de cadena de frío en tiempo real.
 
-Gestiona la recepción de datos de sensores, almacenamiento de mediciones, detección de anomalías mediante IA y comunicación en tiempo real con el dashboard mediante WebSocket.
+Recibe temperatura, humedad y estado de puerta, guarda las mediciones, detecta temperaturas fuera del rango de cada equipo y las transmite en vivo al dashboard mediante WebSocket.
 
 
 ## Tecnologías
@@ -11,8 +11,7 @@ Gestiona la recepción de datos de sensores, almacenamiento de mediciones, detec
 - FastAPI
 - MQTT (Mosquitto)
 - WebSocket
-- PostgreSQL
-- Scikit-learn
+- SQLite por defecto (configurable con `DATABASE_URL`)
 - Docker
 
 ## 1. Instalar dependencias
@@ -35,17 +34,7 @@ y obtener tu `chat_id` hablándole a `@userinfobot`. Si dejás esos campos
 vacíos, el sistema funciona igual: solo queda logueado como warning en vez
 de mandar el mensaje.
 
-## 3. Entrenar el modelo de IA
-
-```bash
-python scripts/train_model.py
-```
-
-Genera `app/ml/artifacts/model.pkl` (Isolation Forest + scaler) a partir de
-datos sintéticos de operación normal. Cuando tengas datos reales de planta,
-reemplazá `generar_datos_normales()` por la carga de tu histórico real.
-
-## 4. Levantar el broker MQTT (Mosquitto)
+## 3. Levantar el broker MQTT (Mosquitto)
 
 ```bash
 docker compose up -d mosquitto
@@ -54,7 +43,7 @@ docker compose up -d mosquitto
 > `allow_anonymous true` en `mosquitto.conf` es solo para desarrollo.
 > Para producción, configurar usuario/contraseña o certificados.
 
-## 5. Levantar el backend
+## 4. Levantar el backend
 
 ```bash
 uvicorn app.main:app --reload --port 8000
@@ -62,11 +51,62 @@ uvicorn app.main:app --reload --port 8000
 
 (o `docker compose up --build` para levantar backend + Mosquitto juntos)
 
-- WebSocket en vivo: `ws://localhost:8000/ws`
-- Histórico: `GET http://localhost:8000/api/v1/readings?limit=100`
+- WebSocket en vivo: `ws://localhost:8000/ws?token=<token>`
+- Histórico: `GET http://localhost:8000/api/v1/readings?page=1&page_size=20`
 - Estadísticas: `GET http://localhost:8000/api/v1/stats`
 - Salud: `GET http://localhost:8000/api/v1/health`
 - Docs interactivas (Swagger): `http://localhost:8000/docs`
+
+### Variables de lectura y equipos
+
+Cada lectura de cadena de frío lleva:
+
+| Campo         | Tipo   | Obligatorio | Descripción                          |
+|---------------|--------|-------------|--------------------------------------|
+| `sensor_id`   | string | sí          | Identificador del equipo monitoreado |
+| `temperature` | float  | sí          | Temperatura en °C                    |
+| `humidity`    | float  | no          | Humedad relativa en %                |
+| `door_open`   | bool   | no          | Puerta abierta                       |
+
+Cada equipo tiene un `equipment_type` con su rango por defecto:
+
+| `equipment_type`    | Rango (°C) |
+|---------------------|------------|
+| `refrigerador`      | 2 a 8      |
+| `camara_fria`        | 8 a 15     |
+| `ambiente_controlado`| 15 a 30    |
+
+El rango se puede ajustar por equipo con `min_temp`/`max_temp`, y
+`calibrated_at` registra la fecha de la última calibración del sensor.
+Una lectura se marca como anomalía cuando la temperatura queda fuera del
+rango del equipo.
+
+### Incidentes
+
+Un incidente agrupa las lecturas anómalas seguidas de un equipo. Se abre con
+la tercera, igual que la alerta de Telegram, y toma como inicio la primera.
+Termina con la primera lectura dentro del rango (`recuperado`), si el sensor
+se desactiva (`sensor_desactivado`) o si pasan más de
+`INCIDENT_MAX_GAP_SECONDS` sin datos (`sin_datos`, 1800 por defecto). En estos
+dos últimos casos la duración llega hasta la última lectura anómala.
+
+`GET /api/v1/incidents` los lista (requiere token) y acepta `sensor_id`,
+`is_open`, `page` y `page_size`.
+
+La causa probable sale de reglas simples, evaluadas en este orden al abrirse
+el incidente. Es una orientación, no un diagnóstico:
+
+| `probable_cause` | Regla                                                        |
+|------------------|--------------------------------------------------------------|
+| `exceso_frio`    | La temperatura bajó del mínimo                               |
+| `puerta_abierta` | La puerta estuvo abierta en los 5 minutos previos o al subir |
+| `corte_energia`  | Faltaron datos por más de `SENSOR_OFFLINE_SECONDS`           |
+| `sin_determinar` | El sensor no informa el estado de la puerta                  |
+| `falla_equipo`   | Ninguna de las anteriores: equipo de frío o sensor           |
+
+La tabla `incidents` se crea sola al arrancar el backend. Si la base ya tenía
+lecturas, los incidentes anteriores se arman en ese primer arranque, sin
+modificar las lecturas.
 
 ### Autenticación y roles (RBAC)
 
@@ -96,7 +136,7 @@ ejemplo `PATCH /api/v1/sensors/{id}/status` (solo ADMIN).
 ### Planificación de mantenimiento (programación matemática / confiabilidad)
 
 El dominio `maintenance_scheduler` recomienda la edad óptima a la que
-conviene detener preventivamente una máquina, minimizando el costo
+conviene detener preventivamente un equipo, minimizando el costo
 esperado por día de operación, combinando dos términos que penalizan el
 retraso del mantenimiento:
 
@@ -104,7 +144,7 @@ retraso del mantenimiento:
   fiabilidad `R(t) = e^{-(t/η)^β}` y probabilidad de falla acumulada
   `F(t) = 1 - R(t)`. El shape `β > 1` refleja fallas por desgaste.
 - La decisión `T` es la **edad de reemplazo preventivo** (ventana en días).
-- Si la máquina llega a `T` sin fallar: parada planificada de costo `C_m`.
+- Si el equipo llega a `T` sin fallar: parada planificada de costo `C_m`.
 - Si falla antes de `T`: parada no planificada de costo `C_f >> C_m`.
 
 Minimizamos la tasa de costo esperado por día (modelo de reemplazo por
@@ -123,14 +163,16 @@ correr hasta fallar" (`C_f` dividido por el MTTF) para dimensionar el
 ahorro de mantener antes de ese punto.
 
 La forma y escala de Weibull `(β, η)` se estiman por momentos (CV ↔ β,
-η = media / Γ(1 + 1/β)) a partir del historial ficticio del sensor: los
-intervalos en días entre lecturas anómalas. Si el historial es escaso se
+η = media / Γ(1 + 1/β)) a partir del historial del sensor: los días
+de funcionamiento normal entre el final de un incidente y el comienzo del
+siguiente. Si el historial es escaso se
 usan parámetros por defecto y se reporta `parameters_estimated=false`.
 
 Endpoint (recibe `sensor_id` en el path; los costos son opcionales):
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/maintenance/sensors/SENSOR-001/schedule \
+  -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{"preventive_cost": 1000, "failure_cost": 20000, "min_window_days": 0.5, "max_window_days": 365}'
 ```
@@ -144,28 +186,36 @@ El cálculo vive en `app/domains/maintenance_scheduler/service.py`
 `MaintenanceRepository`, y el endpoint solo mapea excepciones de dominio a
 HTTP.
 
-## 6. Probar de punta a punta
+## 5. Probar de punta a punta
 
 **Opción A — con el simulador real (MQTT):**
 
 ```bash
 cd ../simulator
 pip install -r requirements.txt
-python sensor_simulator.py
+python replay_simulator.py --csv 2nd_experiment.csv --speed x10
 ```
 
-Apretá ENTER en la consola del simulador para inyectar una falla artificial
-y ver la alerta viajar por todo el pipeline (IA → DB → WebSocket → Telegram).
+El replay publica lecturas de cadena de frío (`temperature`, `humidity` y
+`door_open`) en el tópico `sensores/<id>/datos` y permite inyectar escenarios
+de falla (puerta abierta, corte de energía, deriva de calibración, deshielo).
+Ver `simulator/README.md`.
 
-**Opción B — sin Mosquitto, solo para probar el backend:**
+**Opción B — sin Mosquitto, solo para probar el backend (requiere token):**
 
 ```bash
-curl -X POST http://localhost:8000/api/v1/simulate \
+TOKEN=$(curl -s -X POST http://localhost:8000/api/login \
   -H "Content-Type: application/json" \
-  -d '{"sensor_id": "1", "temperature": 92, "vibration": 4.1, "pressure": 145}'
+  -d '{"email": "admin@demo.com", "password": "1234"}' \
+  | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
+
+curl -X POST http://localhost:8000/api/v1/simulate \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"sensor_id": "SENSOR-001", "temperature": 12.5, "humidity": 55, "door_open": true}'
 ```
 
-## 7. Correr los tests
+## 6. Correr los tests
 
 ```bash
 pytest

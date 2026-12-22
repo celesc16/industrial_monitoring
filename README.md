@@ -1,166 +1,94 @@
-# Industrial Monitoring System
+# Industrial Monitoring — Cadena de frío
 
-Sistema de monitoreo industrial en tiempo real para supervisar variables de sensores, detectar anomalías mediante inteligencia artificial y visualizar la información en un dashboard web.
-
-El sistema está compuesto por un backend encargado del procesamiento de datos, un frontend para visualización y un simulador de sensores para generar telemetría industrial.
+Sistema de monitoreo en tiempo real para equipos de cadena de frío (heladeras de vacunas, cámaras y salas climatizadas). Recibe temperatura, humedad y estado de la puerta por MQTT, detecta cuándo un equipo se sale de su rango permitido, avisa por Telegram y muestra todo en un dashboard web.
 
 ---
 
 ## Arquitectura
 
-El proyecto está dividido en tres módulos principales:
+```
+simulator ──MQTT──> Mosquitto ──> backend ──WebSocket / REST──> frontend
+                                     │
+                                     ├── base de datos
+                                     └── alertas de Telegram
+```
 
 ### Backend
 
-API encargada de:
+- Recibe las lecturas por MQTT y las guarda.
+- Marca como anomalía toda temperatura fuera del rango del equipo.
+- Envía una alerta de Telegram después de 3 lecturas anómalas seguidas.
+- Agrupa esas lecturas en un incidente, con inicio, duración y causa probable.
+- Expone históricos, estadísticas y planificación de mantenimiento por REST, y las lecturas en vivo por WebSocket.
 
-- Recepción de datos de sensores mediante MQTT.
-- Procesamiento y almacenamiento de mediciones.
-- Detección de anomalías mediante Machine Learning.
-- Comunicación en tiempo real mediante WebSocket.
-- Gestión de alertas.
-
-Ver documentación:
-`backend/README.md`
-
----
+Ver [`backend/README.md`](backend/README.md).
 
 ### Frontend
 
-Dashboard web encargado de:
+- Temperatura, humedad y puerta en vivo, con el rango permitido de cada equipo dibujado en el gráfico.
+- Estado de los equipos, historial con filtros y exportación a CSV.
+- Incidentes por equipo, en curso y terminados.
+- Planificador de mantenimiento.
 
-- Visualización de telemetría en tiempo real.
-- Gráficos de sensores.
-- Consulta de históricos y estadísticas.
-- Estado del sistema.
-
-Ver documentación:
-`frontend/README.md`
-
----
+Ver [`frontend/README.md`](frontend/README.md).
 
 ### Simulator
 
-Simulador de dispositivos industriales encargado de:
+- Reproduce mediciones reales de una heladera y las publica por MQTT.
+- Permite provocar fallas: puerta abierta, corte de energía, deriva de calibración y deshielo.
 
-- Generar datos de sensores.
-- Enviar telemetría al backend mediante MQTT.
-- Simular condiciones normales y fallas.
-
----
-
-## Tecnologías principales
-
-### Backend
-- Python
-- FastAPI
-- MQTT (Mosquitto)
-- PostgreSQL
-- Scikit-learn
-- Docker
-
-### Frontend
-- React
-- Vite
-- CSS Modules
-- WebSocket
-
-### Comunicación
-- MQTT
-- REST API
-- WebSocket
+Ver [`simulator/README.md`](simulator/README.md).
 
 ---
 
-## Instalación rápida
+## Tecnologías
 
-Clonar el repositorio:
-
-```bash
-git clone <url-del-repositorio>
-
-cd IndustrialMonitoring
-```
-
-Cada módulo posee su propia configuración e instrucciones de instalación:
-
-Backend:
-
-```bash
-cd backend
-```
-
-Frontend:
-
-```bash
-cd frontend
-```
-
-Simulator:
-
-```bash
-cd simulator
-```
-
-Consultar el README correspondiente para los pasos completos.
-
----
-
-## Requisitos
-
-Antes de ejecutar el sistema se necesita:
-
-- Python 3.10+
-- Node.js y npm
-- Docker
-- Broker MQTT Mosquitto
-- PostgreSQL
+- **Backend:** Python, FastAPI, SQLAlchemy, MQTT (Mosquitto), Docker
+- **Frontend:** React, Vite, Recharts, CSS Modules
+- **Base de datos:** SQLite por defecto; se cambia con `DATABASE_URL`
 
 ---
 
 ## Ejecución completa
 
-Orden recomendado:
+Requisitos: Python 3.10+, Node.js con npm y Docker (para Mosquitto).
 
-1. Levantar servicios externos:
+Cada módulo tiene su instalación en su propio README. Con las dependencias instaladas, abrí una terminal por paso:
 
-```bash
-docker compose up -d
-```
-
-2. Iniciar backend:
+1. Broker MQTT y backend:
 
 ```bash
 cd backend
+docker compose up -d mosquitto
+uvicorn app.main:app --reload --port 8000
 ```
 
-3. Iniciar simulador:
+2. Simulador:
 
 ```bash
 cd simulator
+python replay_simulator.py --speed x10
 ```
 
-4. Iniciar frontend:
+3. Frontend, en http://localhost:5173:
 
 ```bash
 cd frontend
+npm run dev
 ```
 
 ---
 
 ## Estado del proyecto
 
-Actualmente incluye:
+Funciona hoy: telemetría en vivo, rangos por equipo, alertas de Telegram, incidentes, historial, roles de usuario, planificador de mantenimiento y simulación de fallas.
 
-- Recepción de telemetría industrial.
-- Dashboard en tiempo real.
-- Persistencia de mediciones.
-- Detección de anomalías con IA.
-- Comunicación mediante WebSocket.
-- Simulación de fallas.
+Qué tiene que hacer la aplicación, con sus reglas, sus límites y lo que está previsto: [`docs/funcionamiento-esperado.md`](docs/funcionamiento-esperado.md).
 
 ---
 
-## Licencia
+## Datos y licencia
 
-Este proyecto está bajo la licencia MIT.
+Los CSV de `data/` provienen del *Cold Chain Monitoring Dataset* (CC BY 4.0). La atribución está en [`data/LICENSES.md`](data/LICENSES.md).
+
+El código está bajo la licencia MIT.
