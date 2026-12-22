@@ -17,6 +17,11 @@ const NAVIGATION = [
     icon: "bi-cpu",
   },
   {
+    to: "/incidents",
+    label: "Incidentes",
+    icon: "bi-exclamation-triangle",
+  },
+  {
     to: "/history",
     label: "Historial",
     icon: "bi-clock-history",

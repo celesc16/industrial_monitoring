@@ -38,6 +38,10 @@ class Settings(BaseSettings):
 
     sensor_offline_seconds: int = 10
 
+    # Sin datos durante más tiempo que este, dos anomalías ya no se
+    # consideran parte del mismo incidente.
+    incident_max_gap_seconds: int = 1800
+
     database_url: str = (
         "sqlite:///./monitoreo.db"
     )

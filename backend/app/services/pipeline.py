@@ -9,7 +9,11 @@ from app.db.session import SessionLocal
 from app.models.reading import Reading
 from app.models.sensor import Sensor, resolve_temp_range
 from app.schemas.reading import SensorReadingIn
-from app.services.alert_policy import should_notify_anomaly
+from app.services.alert_policy import (
+    reset_sensor_alert,
+    should_notify_anomaly,
+)
+from app.services.incident_service import has_data_gap, register_reading
 from app.services.telegram_bot import (
     build_alert_message,
     send_telegram_alert,
@@ -50,9 +54,17 @@ async def process_reading(payload: dict) -> dict:
             is_anomaly=is_anomaly,
         )
 
+        # Después de un corte largo de datos, la cuenta de anomalías
+        # seguidas arranca de cero, igual que en los incidentes.
+        if sensor.last_seen_at is not None and has_data_gap(
+            sensor.last_seen_at, current_time
+        ):
+            reset_sensor_alert(sensor.id)
+
         sensor.last_seen_at = current_time
 
         db.add(reading)
+        register_reading(db, sensor, reading)
         db.commit()
         db.refresh(reading)
 

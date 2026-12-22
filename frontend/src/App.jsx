@@ -6,6 +6,7 @@ import AppLayout from "./layouts/AppLayout/AppLayout";
 import DashboardPage from "./pages/DashboardPage/DashboardPage";
 import SensorsPage from "./pages/SensorsPage/SensorsPage";
 import HistoryPage from "./pages/HistoryPage/HistoryPage";
+import IncidentsPage from "./pages/IncidentsPage/IncidentsPage";
 import LoginPage from "./pages/LoginPage/LoginPage";
 import MaintenancePage from "./pages/MaintenancePage/MaintenancePage";
 
@@ -51,6 +52,11 @@ export default function App() {
         <Route
           path="/history"
           element={<HistoryPage />}
+        />
+
+        <Route
+          path="/incidents"
+          element={<IncidentsPage />}
         />
 
         <Route

@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta, timezone
 
+from app.models.incident import Incident
 from app.models.reading import Reading
 
 SCHEDULE_URL = "/api/v1/maintenance/sensors/SENSOR-001/schedule"
@@ -24,16 +25,39 @@ EXPECTED_KEYS = {
 }
 
 
-def _add_anomaly_history(db, sensor_id="SENSOR-001", count=9) -> None:
+def _add_incident_history(db, sensor_id="SENSOR-001", count=6) -> None:
+    """Un incidente de una hora cada 10 días, más una separación distinta."""
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    db.add_all([
+        Incident(
+            sensor_id=sensor_id,
+            started_at=now - timedelta(days=10 * index + index % 2),
+            last_anomaly_at=now
+            - timedelta(days=10 * index + index % 2, hours=-1),
+            ended_at=now
+            - timedelta(days=10 * index + index % 2, hours=-1),
+            end_reason="recuperado",
+            readings_count=60,
+            peak_temperature=12.0,
+            min_temp=2.0,
+            max_temp=8.0,
+            probable_cause="puerta_abierta",
+        )
+        for index in range(count)
+    ])
+    db.commit()
+
+
+def _add_anomalous_readings(db, sensor_id="SENSOR-001", count=60) -> None:
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     db.add_all([
         Reading(
-            timestamp=now - timedelta(hours=hour),
+            timestamp=now - timedelta(seconds=5 * index),
             sensor_id=sensor_id,
-            temperature=60.0 + hour,
-            is_anomaly=hour % 2 == 0,
+            temperature=12.0,
+            is_anomaly=True,
         )
-        for hour in range(count)
+        for index in range(count)
     ])
     db.commit()
 
@@ -65,8 +89,8 @@ class TestComputeMaintenanceSchedule:
         assert config["failure_cost"] == 50_000.0
         assert config["min_window_days"] > 0
 
-    def test_anomaly_history_enables_estimation(self, client, db, auth):
-        _add_anomaly_history(db)
+    def test_incident_history_enables_estimation(self, client, db, auth):
+        _add_incident_history(db)
 
         body = client.post(SCHEDULE_URL, headers=auth()).json()
 
@@ -78,6 +102,24 @@ class TestComputeMaintenanceSchedule:
             <= body["recommended_window_days"]
             <= body["maximum_window_days"]
         )
+
+    def test_window_reflects_days_between_incidents(
+        self, client, db, auth
+    ):
+        _add_incident_history(db)
+
+        body = client.post(SCHEDULE_URL, headers=auth()).json()
+
+        assert 9.0 < body["weibull_scale_days"] < 12.0
+
+    def test_consecutive_anomalies_are_not_separate_failures(
+        self, client, db, auth
+    ):
+        _add_anomalous_readings(db)
+
+        body = client.post(SCHEDULE_URL, headers=auth()).json()
+
+        assert body["parameters_estimated"] is False
 
     def test_invalid_config_returns_422(self, client, auth):
         response = client.post(

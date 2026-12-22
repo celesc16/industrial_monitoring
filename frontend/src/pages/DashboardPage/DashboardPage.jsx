@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 
 import ConnectionBanner from "../../components/ConnectionBanner/ConnectionBanner";
 import Header from "../../components/Header/Header";
-import HistoryTable from "../../components/HistoryTable/HistoryTable";
+import IncidentsTable from "../../components/IncidentsTable/IncidentsTable";
 import LiveChart from "../../components/LiveChart/LiveChart";
 import MaintenanceWidget from "../../components/MaintenanceWidget/MaintenanceWidget";
 import SensorReadout from "../../components/SensorReadout/SensorReadout";
@@ -46,7 +46,7 @@ export default function DashboardPage() {
 
   const {
     stats,
-    anomalies,
+    incidents,
     error: polledDataError,
   } = usePolledData();
 
@@ -88,11 +88,6 @@ export default function DashboardPage() {
     latestBySensor[selectedSensorId] ??
     selectedSensor?.latest_reading ??
     null;
-
-  const recentAnomalies = useMemo(
-    () => anomalies.slice(0, 5),
-    [anomalies]
-  );
 
   const pageError =
     sensorsError ||
@@ -209,33 +204,32 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <section className={styles.anomaliesSection}>
+      <section className={styles.incidentsSection}>
         <div className={styles.sectionHeader}>
           <div>
             <h2 className={styles.blockTitle}>
-              Anomalías recientes
+              Incidentes recientes
             </h2>
 
             <p className={styles.blockDescription}>
-              Últimas anomalías detectadas.
+              Lecturas seguidas fuera de rango,
+              agrupadas por equipo.
             </p>
           </div>
 
           <button
             type="button"
             className={styles.historyButton}
-            onClick={() => navigate("/history")}
+            onClick={() => navigate("/incidents")}
           >
-            Ver historial completo
+            Ver todos los incidentes
             <i className="bi bi-arrow-right" />
           </button>
         </div>
 
-        <HistoryTable
-          readings={recentAnomalies}
-          title=""
-          emptyMessage="Todavía no se registraron anomalías. Buena señal."
-          showStatus
+        <IncidentsTable
+          incidents={incidents}
+          emptyMessage="Todavía no se registraron incidentes. Buena señal."
         />
       </section>
     </div>

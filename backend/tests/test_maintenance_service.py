@@ -125,7 +125,7 @@ class TestMaintenanceOptimizerService:
         history = SensorUsageHistory(
             sensor_id="SENSOR-X",
             span_days=500.0,
-            anomaly_count=8,
+            incident_count=8,
             failure_intervals_days=[
                 30.0, 41.0, 38.0, 52.0, 45.0, 33.0, 60.0, 47.0,
             ],
@@ -158,7 +158,7 @@ class TestMaintenanceOptimizerService:
         history = SensorUsageHistory(
             sensor_id="SENSOR-X",
             span_days=45.0,
-            anomaly_count=0,
+            incident_count=0,
             failure_intervals_days=[],
         )
         service = MaintenanceOptimizerService(FakeRepository(history))

@@ -106,6 +106,28 @@ export function getReadings({
   return request(`/readings?${params.toString()}`);
 }
 
+export function getIncidents({
+  page = 1,
+  pageSize = 20,
+  sensorId = "",
+  isOpen = null,
+} = {}) {
+  const params = new URLSearchParams();
+
+  params.set("page", String(page));
+  params.set("page_size", String(pageSize));
+
+  if (sensorId) {
+    params.set("sensor_id", sensorId);
+  }
+
+  if (isOpen !== null) {
+    params.set("is_open", String(isOpen));
+  }
+
+  return request(`/incidents?${params.toString()}`);
+}
+
 export function getSensors(options = {}) {
   return request("/sensors", options);
 }

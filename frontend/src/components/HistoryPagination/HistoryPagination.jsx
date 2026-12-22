@@ -124,6 +124,7 @@ function getPaginationItems(
 export default function HistoryPagination({
   pagination,
   loading = false,
+  itemLabel = "lecturas",
   onPageChange,
   onPageSizeChange,
 }) {
@@ -166,7 +167,7 @@ export default function HistoryPagination({
           {firstItem}-{lastItem}
         </strong>{" "}
         de <strong>{totalItems}</strong>{" "}
-        lecturas
+        {itemLabel}
       </div>
 
       <div className={styles.controls}>

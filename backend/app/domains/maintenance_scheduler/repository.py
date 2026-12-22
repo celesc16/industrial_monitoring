@@ -1,8 +1,10 @@
 from dataclasses import dataclass
 
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import SensorNotFoundError
+from app.models.incident import Incident
 from app.models.reading import Reading
 from app.models.sensor import Sensor
 
@@ -13,7 +15,7 @@ SECONDS_PER_DAY = 86_400.0
 class SensorUsageHistory:
     sensor_id: str
     span_days: float
-    anomaly_count: int
+    incident_count: int
     failure_intervals_days: list[float]
 
 
@@ -27,41 +29,42 @@ class MaintenanceRepository:
         if self._db.get(Sensor, sensor_id) is None:
             raise SensorNotFoundError(sensor_id)
 
-        readings = (
-            self._db.query(Reading)
+        first_reading_at, last_reading_at = (
+            self._db.query(
+                func.min(Reading.timestamp),
+                func.max(Reading.timestamp),
+            )
             .filter(Reading.sensor_id == sensor_id)
-            .order_by(Reading.timestamp.asc())
+            .one()
+        )
+
+        span_days = (
+            (last_reading_at - first_reading_at).total_seconds()
+            / SECONDS_PER_DAY
+            if first_reading_at is not None
+            else 0.0
+        )
+
+        incidents = (
+            self._db.query(Incident)
+            .filter(Incident.sensor_id == sensor_id)
+            .order_by(Incident.started_at.asc())
             .all()
         )
 
-        timestamps = [reading.timestamp for reading in readings]
-        anomaly_timestamps = [
-            reading.timestamp
-            for reading in readings
-            if reading.is_anomaly
-        ]
-
-        if timestamps:
-            span_days = max(
-                (timestamps[-1] - timestamps[0]).total_seconds()
-                / SECONDS_PER_DAY,
-                0.0,
-            )
-        else:
-            span_days = 0.0
-
+        # Tiempo de funcionamiento normal entre el final de un incidente
+        # y el comienzo del siguiente.
         failure_intervals_days = [
-            (right - left).total_seconds() / SECONDS_PER_DAY
-            for left, right in zip(
-                anomaly_timestamps,
-                anomaly_timestamps[1:],
-            )
-            if right > left
+            (current.started_at - previous.ended_at).total_seconds()
+            / SECONDS_PER_DAY
+            for previous, current in zip(incidents, incidents[1:])
+            if previous.ended_at is not None
+            and current.started_at > previous.ended_at
         ]
 
         return SensorUsageHistory(
             sensor_id=sensor_id,
             span_days=span_days,
-            anomaly_count=len(anomaly_timestamps),
+            incident_count=len(incidents),
             failure_intervals_days=failure_intervals_days,
         )

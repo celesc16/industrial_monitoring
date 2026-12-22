@@ -14,6 +14,7 @@ from app.services.telegram_bot import (
     send_telegram_alert,
 )
 from app.services.alert_policy import reset_sensor_alert
+from app.services.incident_service import close_for_deactivated_sensor
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,9 @@ async def update_sensor_status(
     sensor.is_active = payload.is_active
 
     try:
+        if not sensor.is_active:
+            close_for_deactivated_sensor(db, sensor.id)
+
         db.commit()
         db.refresh(sensor)
 

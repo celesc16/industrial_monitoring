@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 import {
-  getReadings,
+  getIncidents,
   getStats,
 } from "../api/client";
 
@@ -9,7 +9,7 @@ const POLL_INTERVAL_MS = 5000;
 
 export function usePolledData() {
   const [stats, setStats] = useState(null);
-  const [anomalies, setAnomalies] = useState([]);
+  const [incidents, setIncidents] = useState([]);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -17,14 +17,10 @@ export function usePolledData() {
 
     async function fetchAll() {
       try {
-        const [statsData, anomaliesData] =
+        const [statsData, incidentsData] =
           await Promise.all([
             getStats(),
-            getReadings({
-              page: 1,
-              pageSize: 5,
-              isAnomaly: true,
-            }),
+            getIncidents({ pageSize: 5 }),
           ]);
 
         if (cancelled) {
@@ -33,11 +29,7 @@ export function usePolledData() {
 
         setStats(statsData);
 
-        setAnomalies(
-          Array.isArray(anomaliesData.items)
-            ? anomaliesData.items
-            : []
-        );
+        setIncidents(incidentsData.items);
 
         setError(null);
       } catch (err) {
@@ -65,7 +57,7 @@ export function usePolledData() {
 
   return {
     stats,
-    anomalies,
+    incidents,
     error,
   };
 }

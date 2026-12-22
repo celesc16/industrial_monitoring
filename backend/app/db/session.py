@@ -44,8 +44,9 @@ def drop_removed_columns() -> None:
 def init_db() -> None:
     from app.db.base import Base
 
-    from app.models import Reading, Sensor, User  # noqa: F401
+    from app.models import Incident, Reading, Sensor, User  # noqa: F401
     from app.db.seed import seed_sensors, seed_users
+    from app.services.incident_service import backfill_incidents
 
     Base.metadata.create_all(bind=engine)
     drop_removed_columns()
@@ -55,6 +56,7 @@ def init_db() -> None:
     try:
         seed_sensors(db)
         seed_users(db)
+        backfill_incidents(db)
     finally:
         db.close()
 
