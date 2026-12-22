@@ -3,6 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from app.models.sensor import EquipmentType
+
 
 SensorConnectionStatus = Literal["online", "offline", "inactive"]
 
@@ -13,11 +15,9 @@ class SensorLatestReading(BaseModel):
     id: int
     timestamp: datetime
     temperature: float
-    vibration: float
-    pressure: float
-    prediction: int
+    humidity: float | None = None
+    door_open: bool | None = None
     is_anomaly: bool
-    anomaly_score: float
 
 
 class SensorOut(BaseModel):
@@ -27,6 +27,10 @@ class SensorOut(BaseModel):
     name: str
     location: str
     description: str | None
+    equipment_type: EquipmentType
+    min_temp: float
+    max_temp: float
+    calibrated_at: datetime | None
     is_active: bool
     connection_status: SensorConnectionStatus
     last_seen_at: datetime | None

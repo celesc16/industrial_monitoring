@@ -1,9 +1,10 @@
 import logging
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
-from app.models.sensor import Sensor
+from app.models.sensor import EquipmentType, Sensor
 from app.models.user import Role, User
 
 logger = logging.getLogger(__name__)
@@ -12,50 +13,93 @@ logger = logging.getLogger(__name__)
 INITIAL_SENSORS = [
     {
         "id": "SENSOR-001",
-        "name": "Motor principal",
-        "location": "Línea de producción A",
-        "description": "Monitoreo del motor principal de la planta.",
+        "name": "Heladera de vacunas",
+        "location": "Sala de vacunación - Piso 1",
+        "description": (
+            "Heladera de storage de vacunas, "
+            "rango de 2 a 8 °C."
+        ),
+        "equipment_type": EquipmentType.REFRIGERADOR.value,
+        "min_temp": 2.0,
+        "max_temp": 8.0,
+        "calibrated_at": datetime(2026, 8, 12, 9, 0, 0),
     },
     {
         "id": "SENSOR-002",
-        "name": "Compresor",
-        "location": "Sala de compresores",
-        "description": "Monitoreo del sistema principal de compresión.",
+        "name": "Cámara de depósito",
+        "location": "Depósito central",
+        "description": (
+            "Cámara de frío para insumos, "
+            "rango de 8 a 15 °C."
+        ),
+        "equipment_type": EquipmentType.CAMARA_FRIA.value,
+        "min_temp": 8.0,
+        "max_temp": 15.0,
+        "calibrated_at": datetime(2026, 7, 30, 10, 30, 0),
     },
     {
         "id": "SENSOR-003",
-        "name": "Bomba hidráulica",
-        "location": "Sector hidráulico",
-        "description": "Monitoreo de la bomba hidráulica de producción.",
+        "name": "Heladera de laboratorio",
+        "location": "Laboratorio de análisis",
+        "description": (
+            "Heladera de reactivos e insumos de laboratorio, "
+            "rango de 2 a 8 °C."
+        ),
+        "equipment_type": EquipmentType.REFRIGERADOR.value,
+        "min_temp": 2.0,
+        "max_temp": 8.0,
+        "calibrated_at": None,
     },
     {
         "id": "SENSOR-004",
-        "name": "Cinta transportadora",
-        "location": "Línea de producción B",
-        "description": "Monitoreo del sistema de transporte de materiales.",
+        "name": "Cámara de distribución",
+        "location": "Centro de distribución - Turno noche",
+        "description": (
+            "Cámara de distribución secundaria, "
+            "rango de 8 a 15 °C."
+        ),
+        "equipment_type": EquipmentType.CAMARA_FRIA.value,
+        "min_temp": 8.0,
+        "max_temp": 15.0,
+        "calibrated_at": datetime(2026, 6, 15, 8, 0, 0),
     },
     {
         "id": "SENSOR-005",
-        "name": "Generador",
-        "location": "Sala eléctrica",
-        "description": "Monitoreo del generador eléctrico auxiliar.",
+        "name": "Sala de ambiente controlado",
+        "location": "Almacén de insumos - Sala 2",
+        "description": (
+            "Sala con climatización controlada, "
+            "rango de 15 a 30 °C."
+        ),
+        "equipment_type": EquipmentType.AMBIENTE_CONTROLADO.value,
+        "min_temp": 15.0,
+        "max_temp": 30.0,
+        "calibrated_at": None,
     },
 ]
 
 
 def seed_sensors(db: Session) -> None:
-    existing_ids = {
-        sensor_id
-        for (sensor_id,) in db.query(Sensor.id).all()
-    }
+    sensors_to_create = []
+    sensors_to_update = []
 
-    sensors_to_create = [
-        Sensor(**sensor_data)
-        for sensor_data in INITIAL_SENSORS
-        if sensor_data["id"] not in existing_ids
-    ]
+    for sensor_data in INITIAL_SENSORS:
+        sensor = db.get(Sensor, sensor_data["id"])
 
-    if not sensors_to_create:
+        if sensor is None:
+            sensors_to_create.append(
+                Sensor(**sensor_data)
+            )
+            continue
+
+        # Equipos cargados antes de existir el tipo de equipo.
+        if not sensor.equipment_type:
+            sensor.equipment_type = sensor_data["equipment_type"]
+            sensor.min_temp = sensor_data["min_temp"]
+            sensor.max_temp = sensor_data["max_temp"]
+            sensors_to_update.append(sensor)
+
+    if not sensors_to_create and not sensors_to_update:
         logger.info("Los sensores iniciales ya se encuentran registrados.")
         return
 
@@ -66,6 +110,12 @@ def seed_sensors(db: Session) -> None:
         "Se registraron %d sensores iniciales.",
         len(sensors_to_create),
     )
+
+    if sensors_to_update:
+        logger.info(
+            "Se actualizaron %d equipos con su tipo y rango.",
+            len(sensors_to_update),
+        )
 
 
 # Cuentas demo para que un evaluador pueda probar la plataforma sin

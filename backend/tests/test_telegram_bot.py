@@ -12,21 +12,35 @@ from app.services.telegram_bot import (
 
 
 class TestBuildAlertMessage:
-    def test_includes_sensor_data_and_score(self):
+    def test_includes_sensor_data_and_range(self):
         message = build_alert_message(
             sensor_id="SENSOR-001",
-            temperature=95.0,
-            vibration=4.5,
-            pressure=142.0,
-            score=-0.12345,
+            temperature=12.5,
+            humidity=55.0,
+            door_open=True,
+            min_temp=2.0,
+            max_temp=8.0,
         )
 
         assert "ALERTA DE ANOMALÍA" in message
         assert "SENSOR-001" in message
-        assert "95.00" in message
-        assert "4.50" in message
-        assert "142.00" in message
-        assert "-0.12345" in message
+        assert "12.50" in message
+        assert "2.00" in message
+        assert "8.00" in message
+        assert "55.00" in message
+        assert "abierta" in message
+
+    def test_handles_missing_optional_values(self):
+        message = build_alert_message(
+            sensor_id="SENSOR-002",
+            temperature=20.0,
+            humidity=None,
+            door_open=None,
+            min_temp=8.0,
+            max_temp=15.0,
+        )
+
+        assert "sin dato" in message
 
 
 class TestBuildSensorStatusMessage:

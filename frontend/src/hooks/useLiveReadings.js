@@ -1,9 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { WS_URL } from "../config";
+import { getStoredToken } from "../auth/auth";
 
 const RECONNECT_DELAY_MS = 3000;
 const MAX_POINTS_PER_SENSOR = 60;
+
+function buildSocketUrl() {
+  const token = getStoredToken();
+
+  if (!token) {
+    return WS_URL;
+  }
+
+  const separator = WS_URL.includes("?") ? "&" : "?";
+
+  return `${WS_URL}${separator}token=${encodeURIComponent(token)}`;
+}
 
 export function useLiveReadings() {
   const [pointsBySensor, setPointsBySensor] = useState({});
@@ -22,7 +35,7 @@ export function useLiveReadings() {
 
       setConnectionStatus("connecting");
 
-      const socket = new WebSocket(WS_URL);
+      const socket = new WebSocket(buildSocketUrl());
       socketRef.current = socket;
 
       socket.onopen = () => {

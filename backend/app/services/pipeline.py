@@ -1,16 +1,15 @@
 import logging
-from datetime import datetime
 
 from app.core.exceptions import (
     InactiveSensorError,
     SensorNotFoundError,
 )
+from app.core.time import utc_now_naive
 from app.db.session import SessionLocal
 from app.models.reading import Reading
-from app.models.sensor import Sensor
+from app.models.sensor import Sensor, resolve_temp_range
 from app.schemas.reading import SensorReadingIn
 from app.services.alert_policy import should_notify_anomaly
-from app.services.ml_model import AnomalyDetector
 from app.services.telegram_bot import (
     build_alert_message,
     send_telegram_alert,
@@ -20,10 +19,7 @@ from app.websocket.manager import manager
 logger = logging.getLogger(__name__)
 
 
-async def process_reading(
-    payload: dict,
-    detector: AnomalyDetector,
-) -> dict:
+async def process_reading(payload: dict) -> dict:
     data = SensorReadingIn(**payload)
 
     db = SessionLocal()
@@ -37,26 +33,21 @@ async def process_reading(
         if not sensor.is_active:
             raise InactiveSensorError(data.sensor_id)
 
-        # La IA determina si la lectura es normal o anómala.
-        result = detector.predict(
-            {
-                "temperature": data.temperature,
-                "vibration": data.vibration,
-                "pressure": data.pressure,
-            }
+        min_temp, max_temp = resolve_temp_range(sensor)
+
+        is_anomaly = not (
+            min_temp <= data.temperature <= max_temp
         )
 
-        current_time = datetime.utcnow()
+        current_time = utc_now_naive()
 
         reading = Reading(
             timestamp=current_time,
             sensor_id=sensor.id,
             temperature=data.temperature,
-            vibration=data.vibration,
-            pressure=data.pressure,
-            prediction=result["prediction"],
-            is_anomaly=result["is_anomaly"],
-            anomaly_score=result["anomaly_score"],
+            humidity=data.humidity,
+            door_open=data.door_open,
+            is_anomaly=is_anomaly,
         )
 
         sensor.last_seen_at = current_time
@@ -70,11 +61,9 @@ async def process_reading(
             "timestamp": reading.timestamp.isoformat(),
             "sensor_id": reading.sensor_id,
             "temperature": reading.temperature,
-            "vibration": reading.vibration,
-            "pressure": reading.pressure,
-            "prediction": reading.prediction,
+            "humidity": reading.humidity,
+            "door_open": reading.door_open,
             "is_anomaly": reading.is_anomaly,
-            "anomaly_score": reading.anomaly_score,
         }
 
     except Exception:
@@ -95,23 +84,25 @@ async def process_reading(
 
     if record["is_anomaly"]:
         logger.warning(
-            "La IA detectó una lectura anómala | "
-            "sensor=%s | temp=%.2f | vib=%.2f | "
-            "presión=%.2f | score=%.5f",
+            "Temperatura fuera de rango | "
+            "sensor=%s | temp=%.2f | rango=%.2f-%.2f | "
+            "hum=%s | puerta=%s",
             record["sensor_id"],
             record["temperature"],
-            record["vibration"],
-            record["pressure"],
-            record["anomaly_score"],
+            min_temp,
+            max_temp,
+            record["humidity"],
+            record["door_open"],
         )
 
         if should_notify:
             message = build_alert_message(
                 sensor_id=record["sensor_id"],
                 temperature=record["temperature"],
-                vibration=record["vibration"],
-                pressure=record["pressure"],
-                score=record["anomaly_score"],
+                humidity=record["humidity"],
+                door_open=record["door_open"],
+                min_temp=min_temp,
+                max_temp=max_temp,
             )
 
             sent = await send_telegram_alert(message)
@@ -126,10 +117,12 @@ async def process_reading(
 
     else:
         logger.info(
-            "La IA clasificó la lectura como normal | "
-            "sensor=%s | score=%.5f",
+            "Lectura dentro del rango del equipo | "
+            "sensor=%s | temp=%.2f | rango=%.2f-%.2f",
             record["sensor_id"],
-            record["anomaly_score"],
+            record["temperature"],
+            min_temp,
+            max_temp,
         )
 
     return record

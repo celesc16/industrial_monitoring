@@ -21,6 +21,10 @@ class TestGetSensors:
             "name",
             "location",
             "description",
+            "equipment_type",
+            "min_temp",
+            "max_temp",
+            "calibrated_at",
             "is_active",
             "connection_status",
             "last_seen_at",
@@ -28,6 +32,16 @@ class TestGetSensors:
             "updated_at",
             "latest_reading",
         }
+
+    def test_sensor_exposes_equipment_range(self, client):
+        response = client.get("/api/v1/sensors/SENSOR-001")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["equipment_type"] == "refrigerador"
+        assert body["min_temp"] == 2.0
+        assert body["max_temp"] == 8.0
+        assert body["calibrated_at"] is not None
 
 
 class TestGetSensor:

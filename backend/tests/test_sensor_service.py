@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 
 from app.core.config import settings
 from app.models.reading import Reading
-from app.models.sensor import Sensor
+from app.models.sensor import EquipmentType, Sensor, resolve_temp_range
 from app.services.sensor_service import (
     get_connection_status,
     get_latest_reading,
@@ -13,12 +13,18 @@ from app.services.sensor_service import (
 def _build_sensor(
     is_active: bool = True,
     last_seen_at: datetime | None = None,
+    equipment_type: str = EquipmentType.REFRIGERADOR.value,
+    min_temp: float | None = None,
+    max_temp: float | None = None,
 ) -> Sensor:
     return Sensor(
         id="SENSOR-001",
-        name="Motor principal",
-        location="Línea de producción A",
-        description="Motor principal",
+        name="Heladera de vacunas",
+        location="Sala de vacunación - Piso 1",
+        description="Heladera de storage de vacunas.",
+        equipment_type=equipment_type,
+        min_temp=min_temp,
+        max_temp=max_temp,
         is_active=is_active,
         last_seen_at=last_seen_at,
     )
@@ -60,32 +66,26 @@ class TestGetLatestReading:
         older = Reading(
             timestamp=datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=5),
             sensor_id="SENSOR-001",
-            temperature=60.0,
-            vibration=1.5,
-            pressure=100.0,
-            prediction=1,
+            temperature=4.0,
+            humidity=45.0,
+            door_open=False,
             is_anomaly=False,
-            anomaly_score=0.1,
         )
         newer = Reading(
             timestamp=datetime.now(timezone.utc).replace(tzinfo=None),
             sensor_id="SENSOR-001",
-            temperature=62.0,
-            vibration=1.8,
-            pressure=102.0,
-            prediction=1,
+            temperature=6.0,
+            humidity=44.0,
+            door_open=True,
             is_anomaly=False,
-            anomaly_score=0.2,
         )
         other_sensor = Reading(
             timestamp=datetime.now(timezone.utc).replace(tzinfo=None),
             sensor_id="SENSOR-002",
-            temperature=50.0,
-            vibration=1.0,
-            pressure=90.0,
-            prediction=1,
+            temperature=10.0,
+            humidity=50.0,
+            door_open=False,
             is_anomaly=False,
-            anomaly_score=0.0,
         )
         db.add_all([older, newer, other_sensor])
         db.commit()
@@ -93,7 +93,9 @@ class TestGetLatestReading:
         latest = get_latest_reading(db, "SENSOR-001")
 
         assert latest is not None
-        assert latest.temperature == 62.0
+        assert latest.temperature == 6.0
+        assert latest.humidity == 44.0
+        assert latest.door_open is True
 
 
 class TestSerializeSensor:
@@ -102,23 +104,34 @@ class TestSerializeSensor:
         data = serialize_sensor(db, sensor)
 
         assert data["id"] == "SENSOR-001"
-        assert data["name"] == "Motor principal"
+        assert data["name"] == "Heladera de vacunas"
+        assert data["equipment_type"] == EquipmentType.REFRIGERADOR.value
+        assert data["min_temp"] == 2.0
+        assert data["max_temp"] == 8.0
+        assert data["calibrated_at"] is not None
         assert data["is_active"] is True
         assert data["connection_status"] in {"online", "offline", "inactive"}
         assert data["last_seen_at"] is None
         assert data["latest_reading"] is None
+
+    def test_serialize_uses_type_range_without_explicit_range(self):
+        sensor = _build_sensor(
+            equipment_type=EquipmentType.CAMARA_FRIA.value,
+        )
+
+        min_temp, max_temp = resolve_temp_range(sensor)
+
+        assert (min_temp, max_temp) == (8.0, 15.0)
 
     def test_serialize_includes_latest_reading(self, db):
         db.add(
             Reading(
                 timestamp=datetime.now(timezone.utc).replace(tzinfo=None),
                 sensor_id="SENSOR-001",
-                temperature=80.0,
-                vibration=3.0,
-                pressure=120.0,
-                prediction=-1,
+                temperature=12.0,
+                humidity=52.0,
+                door_open=True,
                 is_anomaly=True,
-                anomaly_score=-0.42,
             )
         )
         db.commit()
@@ -127,5 +140,7 @@ class TestSerializeSensor:
         data = serialize_sensor(db, sensor)
 
         assert data["latest_reading"] is not None
-        assert data["latest_reading"].temperature == 80.0
+        assert data["latest_reading"].temperature == 12.0
+        assert data["latest_reading"].humidity == 52.0
+        assert data["latest_reading"].door_open is True
         assert data["latest_reading"].is_anomaly is True

@@ -1,26 +1,15 @@
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.time import utc_now_naive
 from app.db.session import get_db
 from app.models.reading import Reading
 from app.schemas.reading import StatsOut
 
 router = APIRouter(tags=["stats"])
-
-
-def utc_now_naive() -> datetime:
-    """
-    Devuelve la fecha UTC sin zona horaria.
-
-    Se mantiene como fecha naive porque actualmente
-    Reading.timestamp se guarda de esa manera.
-    """
-    return datetime.now(timezone.utc).replace(
-        tzinfo=None
-    )
 
 
 @router.get(

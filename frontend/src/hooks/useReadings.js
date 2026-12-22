@@ -56,7 +56,7 @@ function createCsvFilename() {
     pad(now.getSeconds()),
   ].join("");
 
-  return `lecturas_industriales_${timestamp}_${time}.csv`;
+  return `lecturas_cadena_frio_${timestamp}_${time}.csv`;
 }
 
 export function useReadings() {

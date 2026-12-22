@@ -6,15 +6,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from app.core.config import settings
 from app.db.base import Base
 from app.db.seed import seed_sensors
-from app.services.ml_model import AnomalyDetector
-
-
-@pytest.fixture(scope="session")
-def detector() -> AnomalyDetector:
-    return AnomalyDetector(settings.model_path)
 
 
 @pytest.fixture()
@@ -68,14 +61,13 @@ def _disable_external_side_effects(
 
 
 @pytest.fixture()
-def client(monkeypatch, db, detector, session_factory):
+def client(monkeypatch, db, session_factory):
     from fastapi.testclient import TestClient
 
     from app.db.session import get_db
     from app.main import create_app
 
     test_app = create_app()
-    test_app.state.detector = detector
 
     def override_get_db():
         yield db

@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
@@ -21,6 +21,26 @@ SessionLocal = sessionmaker(
 )
 
 
+# Columnas del modelo de IA que se quitó. Eran obligatorias, así que si
+# siguen en la tabla no se puede guardar ninguna lectura.
+REMOVED_READING_COLUMNS = ("prediction", "anomaly_score")
+
+
+def drop_removed_columns() -> None:
+    """Adapta una base creada antes de quitar el modelo de IA."""
+    existing = {
+        column["name"]
+        for column in inspect(engine).get_columns("readings")
+    }
+
+    with engine.begin() as connection:
+        for name in REMOVED_READING_COLUMNS:
+            if name in existing:
+                connection.execute(
+                    text(f"ALTER TABLE readings DROP COLUMN {name}")
+                )
+
+
 def init_db() -> None:
     from app.db.base import Base
 
@@ -28,6 +48,7 @@ def init_db() -> None:
     from app.db.seed import seed_sensors, seed_users
 
     Base.metadata.create_all(bind=engine)
+    drop_removed_columns()
 
     db = SessionLocal()
 

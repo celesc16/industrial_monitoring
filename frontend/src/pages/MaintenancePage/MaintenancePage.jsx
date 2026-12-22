@@ -134,7 +134,7 @@ export default function MaintenancePage() {
           </h1>
 
           <p className={styles.description}>
-            Ventana óptima para detener cada máquina,
+            Ventana óptima para detener cada equipo,
             minimizando el costo esperado entre mantenimiento
             planificado y fallas imprevistas.
           </p>

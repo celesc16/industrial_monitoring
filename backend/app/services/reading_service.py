@@ -169,6 +169,15 @@ def format_decimal(
     )
 
 
+def format_door_state(
+    door_open: bool | None,
+) -> str:
+    if door_open is None:
+        return "-"
+
+    return "Abierta" if door_open else "Cerrada"
+
+
 def generate_readings_csv(
     readings: Iterable[Reading],
 ) -> Iterator[str]:
@@ -187,10 +196,9 @@ def generate_readings_csv(
         "Hora",
         "Sensor",
         "Temperatura (°C)",
-        "Vibración (mm/s)",
-        "Presión (kPa)",
+        "Humedad (%)",
+        "Puerta",
         "Estado",
-        "Score",
     ])
 
     for row_number, reading in enumerate(
@@ -217,22 +225,16 @@ def generate_readings_csv(
                 reading.temperature,
                 2,
             ),
-            format_decimal(
-                reading.vibration,
-                2,
+            (
+                format_decimal(reading.humidity, 2)
+                if reading.humidity is not None
+                else ""
             ),
-            format_decimal(
-                reading.pressure,
-                2,
-            ),
+            format_door_state(reading.door_open),
             (
                 "Anomalía"
                 if reading.is_anomaly
                 else "Normal"
-            ),
-            format_decimal(
-                reading.anomaly_score,
-                4,
             ),
         ])
 
@@ -254,7 +256,7 @@ def create_readings_csv_filename() -> str:
     )
 
     return (
-        "lecturas_industriales_"
+        "lecturas_cadena_frio_"
         f"{local_now.strftime('%Y%m%d_%H%M%S')}"
         ".csv"
     )

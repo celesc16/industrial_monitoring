@@ -1,4 +1,10 @@
 import { formatDateTime } from "../../utils/formatDate";
+import { formatNumber } from "../../utils/formatNumber";
+import {
+  formatDoor,
+  formatTempRange,
+  getTempRange,
+} from "../../utils/formatReading";
 
 import styles from "./SensorCard.module.css";
 
@@ -26,34 +32,22 @@ const METRICS = [
     label: "Temperatura",
     unit: "°C",
     icon: "bi-thermometer-half",
+    format: formatNumber,
   },
   {
-    key: "vibration",
-    label: "Vibración",
-    unit: "mm/s",
-    icon: "bi-activity",
+    key: "humidity",
+    label: "Humedad",
+    unit: "%",
+    icon: "bi-droplet-half",
+    format: formatNumber,
   },
   {
-    key: "pressure",
-    label: "Presión",
-    unit: "kPa",
-    icon: "bi-speedometer2",
+    key: "door_open",
+    label: "Puerta",
+    icon: "bi-door-open",
+    format: formatDoor,
   },
 ];
-
-function formatMetric(value) {
-  if (value === null || value === undefined) {
-    return "—";
-  }
-
-  const numericValue = Number(value);
-
-  if (Number.isNaN(numericValue)) {
-    return "—";
-  }
-
-  return numericValue.toFixed(2);
-}
 
 export default function SensorCard({ sensor, showDemoControls, isUpdating, onRequestStatusChange, }) {
   const status =
@@ -79,6 +73,11 @@ export default function SensorCard({ sensor, showDemoControls, isUpdating, onReq
             <i className="bi bi-geo-alt" />
             {sensor.location}
           </span>
+
+          <span className={styles.location}>
+            <i className="bi bi-thermometer-snow" />
+            Rango permitido: {formatTempRange(getTempRange(sensor))}
+          </span>
         </div>
 
         <div
@@ -95,11 +94,11 @@ export default function SensorCard({ sensor, showDemoControls, isUpdating, onReq
         <div className={styles.alert}>
           <div>
             <i className="bi bi-exclamation-triangle-fill" />
-            Anomalía detectada
+            Temperatura fuera de rango
           </div>
 
           <span className="mono">
-            score {latest.anomaly_score}
+            {formatTempRange(getTempRange(sensor))}
           </span>
         </div>
       )}
@@ -113,8 +112,8 @@ export default function SensorCard({ sensor, showDemoControls, isUpdating, onReq
             </div>
 
             <div className={styles.metricValue}>
-              <span>{formatMetric(latest?.[metric.key])}</span>
-              <small>{metric.unit}</small>
+              <span>{metric.format(latest?.[metric.key])}</span>
+              {metric.unit && <small>{metric.unit}</small>}
             </div>
           </div>
         ))}
@@ -141,7 +140,7 @@ export default function SensorCard({ sensor, showDemoControls, isUpdating, onReq
               }`}
             />
 
-            {hasAnomaly ? "Evento anómalo" : "Operación normal"}
+            {hasAnomaly ? "Fuera de rango" : "Operación normal"}
           </div>
         )}
 

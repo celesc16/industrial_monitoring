@@ -76,19 +76,31 @@ async def send_telegram_alert(message: str) -> bool:
 def build_alert_message(
     sensor_id: str,
     temperature: float,
-    vibration: float,
-    pressure: float,
-    score: float,
+    humidity: float | None,
+    door_open: bool | None,
+    min_temp: float,
+    max_temp: float,
 ) -> str:
+    humidity_text = (
+        f"{humidity:.2f} %"
+        if humidity is not None
+        else "sin dato"
+    )
+
+    if door_open is None:
+        door_text = "sin dato"
+    else:
+        door_text = "abierta" if door_open else "cerrada"
+
     return (
         "⚠️ *ALERTA DE ANOMALÍA*\n\n"
         f"Sensor: *{sensor_id}*\n"
         f"🌡️ Temperatura: {temperature:.2f} °C\n"
-        f"📳 Vibración: {vibration:.2f} mm/s\n"
-        f"🔧 Presión: {pressure:.2f} kPa\n"
-        f"🧠 Score del modelo: `{score:.5f}`\n\n"
-        "El modelo de Machine Learning clasificó "
-        "esta lectura como anómala."
+        f"📊 Rango permitido: {min_temp:.2f} - {max_temp:.2f} °C\n"
+        f"💧 Humedad: {humidity_text}\n"
+        f"🚪 Puerta: {door_text}\n\n"
+        "La temperatura quedó fuera del rango "
+        "de operación del equipo."
     )
 
 

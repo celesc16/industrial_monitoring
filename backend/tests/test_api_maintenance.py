@@ -31,11 +31,7 @@ def _add_anomaly_history(db, sensor_id="SENSOR-001", count=9) -> None:
             timestamp=now - timedelta(hours=hour),
             sensor_id=sensor_id,
             temperature=60.0 + hour,
-            vibration=1.5,
-            pressure=100.0,
-            prediction=-1 if hour % 2 == 0 else 1,
             is_anomaly=hour % 2 == 0,
-            anomaly_score=-0.5 if hour % 2 == 0 else 0.4,
         )
         for hour in range(count)
     ])

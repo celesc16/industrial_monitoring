@@ -5,7 +5,6 @@ from app.core.exceptions import InactiveSensorError, SensorNotFoundError
 import paho.mqtt.client as mqtt
 
 from app.core.config import settings
-from app.services.ml_model import AnomalyDetector
 from app.services.pipeline import process_reading
 
 logger = logging.getLogger(__name__)
@@ -13,8 +12,7 @@ logger = logging.getLogger(__name__)
 
 class MQTTHandler:
 
-    def __init__(self, detector: AnomalyDetector, loop: asyncio.AbstractEventLoop):
-        self.detector = detector
+    def __init__(self, loop: asyncio.AbstractEventLoop):
         self.loop = loop
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
         self.client.on_connect = self._on_connect
@@ -39,7 +37,7 @@ class MQTTHandler:
             return
 
         future = asyncio.run_coroutine_threadsafe(
-            process_reading(payload, self.detector),
+            process_reading(payload),
             self.loop,
         )
 

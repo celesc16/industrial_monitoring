@@ -22,8 +22,7 @@ def should_notify_anomaly(
     """
     Decide si corresponde enviar una notificación.
 
-    No clasifica la lectura. La clasificación ya fue realizada
-    previamente por el modelo de Machine Learning.
+    No clasifica la lectura: recibe si salió o no del rango del equipo.
     """
     with _state_lock:
         state = _sensor_states.setdefault(

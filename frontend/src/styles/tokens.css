@@ -31,8 +31,8 @@
   --color-danger-glow: rgba(239,68,68,.35);
 
   --color-temp: #f59e0b;
-  --color-vibration: #3b82f6;
-  --color-pressure: #a855f7;
+  --color-humidity: #3b82f6;
+  --color-door: #db2777;
 
   --font-ui: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;

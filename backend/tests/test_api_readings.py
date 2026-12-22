@@ -9,32 +9,26 @@ def _add_readings(db) -> None:
         Reading(
             timestamp=now,
             sensor_id="SENSOR-001",
-            temperature=60.0,
-            vibration=1.5,
-            pressure=100.0,
-            prediction=1,
+            temperature=5.0,
+            humidity=45.0,
+            door_open=False,
             is_anomaly=False,
-            anomaly_score=0.2,
         ),
         Reading(
             timestamp=now - timedelta(minutes=1),
             sensor_id="SENSOR-001",
-            temperature=92.0,
-            vibration=4.0,
-            pressure=140.0,
-            prediction=-1,
+            temperature=12.0,
+            humidity=52.0,
+            door_open=True,
             is_anomaly=True,
-            anomaly_score=-0.4,
         ),
         Reading(
             timestamp=now - timedelta(minutes=2),
             sensor_id="SENSOR-002",
-            temperature=55.0,
-            vibration=1.0,
-            pressure=90.0,
-            prediction=1,
+            temperature=10.0,
+            humidity=60.0,
+            door_open=False,
             is_anomaly=False,
-            anomaly_score=0.1,
         ),
     ])
     db.commit()
@@ -127,11 +121,9 @@ class TestGetReadings:
             "timestamp",
             "sensor_id",
             "temperature",
-            "vibration",
-            "pressure",
-            "prediction",
+            "humidity",
+            "door_open",
             "is_anomaly",
-            "anomaly_score",
         }
 
 
@@ -145,7 +137,7 @@ class TestExportReadingsCsv:
         assert response.headers["content-type"].startswith("text/csv")
         assert "attachment" in response.headers["content-disposition"]
         assert response.headers["content-disposition"].startswith(
-            'attachment; filename="lecturas_industriales_'
+            'attachment; filename="lecturas_cadena_frio_'
         )
 
     def test_csv_contains_rows(self, client, db):
@@ -154,6 +146,8 @@ class TestExportReadingsCsv:
         content = client.get("/api/v1/readings/export").text
 
         assert "Fecha;Hora;Sensor" in content
+        assert "Humedad (%)" in content
+        assert "Puerta" in content
         assert "SENSOR-001" in content
         assert "SENSOR-002" in content
 

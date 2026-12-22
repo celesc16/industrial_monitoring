@@ -13,7 +13,7 @@ from app.services.telegram_bot import (
     build_sensor_status_message,
     send_telegram_alert,
 )
-from app.services.alert_state import reset_sensor_alert
+from app.services.alert_policy import reset_sensor_alert
 
 logger = logging.getLogger(__name__)
 
@@ -105,6 +105,8 @@ async def update_sensor_status(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="No se pudo actualizar el estado del sensor.",
         )
+
+    reset_sensor_alert(sensor.id)
 
     logger.info(
         "Sensor %s %s mediante controles de demostración.",

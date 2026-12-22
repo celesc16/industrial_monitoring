@@ -85,7 +85,7 @@ export default function LoginPage() {
 
                   <small>
                     {role === "ADMIN"
-                      ? "Control total de la planta"
+                      ? "Control total de los equipos"
                       : "Acceso de solo lectura"}
                   </small>
                 </span>

@@ -4,9 +4,9 @@ SIMULATE_URL = "/api/v1/simulate"
 
 VALID_PAYLOAD = {
     "sensor_id": "SENSOR-001",
-    "temperature": 60.0,
-    "vibration": 1.5,
-    "pressure": 100.0,
+    "temperature": 5.0,
+    "humidity": 45.0,
+    "door_open": False,
 }
 
 
@@ -23,7 +23,7 @@ class TestSimulateReading:
         assert body["sensor_id"] == "SENSOR-001"
         assert isinstance(body["id"], int)
         assert "is_anomaly" in body
-        assert "anomaly_score" in body
+        assert "anomaly_score" not in body
 
     def test_unknown_sensor_returns_404(self, client, auth):
         response = client.post(

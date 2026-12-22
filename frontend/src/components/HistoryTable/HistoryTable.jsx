@@ -3,6 +3,7 @@ import {
   formatTime,
 } from "../../utils/formatDate";
 import { formatNumber } from "../../utils/formatNumber";
+import { formatDoor } from "../../utils/formatReading";
 import styles from "./HistoryTable.module.css";
 
 export default function HistoryTable({
@@ -45,8 +46,8 @@ export default function HistoryTable({
                 <th>Hora</th>
                 <th>Sensor</th>
                 <th>Temperatura</th>
-                <th>Vibración</th>
-                <th>Presión</th>
+                <th>Humedad</th>
+                <th>Puerta</th>
 
                 {showStatus && (
                   <th>Estado</th>
@@ -76,17 +77,12 @@ export default function HistoryTable({
 
                   <td className="mono">
                     {formatNumber(
-                      row.vibration
+                      row.humidity
                     )}{" "}
-                    mm/s
+                    %
                   </td>
 
-                  <td className="mono">
-                    {formatNumber(
-                      row.pressure
-                    )}{" "}
-                    kPa
-                  </td>
+                  <td>{formatDoor(row.door_open)}</td>
 
                   {showStatus && (
                     <td>

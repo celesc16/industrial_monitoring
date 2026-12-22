@@ -1,8 +1,8 @@
 import enum
-from datetime import datetime
 
 from sqlalchemy import Column, DateTime, Enum, Integer, String
 
+from app.core.time import utc_now_naive
 from app.db.base import Base
 
 
@@ -35,5 +35,5 @@ class User(Base):
     created_at = Column(
         DateTime,
         nullable=False,
-        default=datetime.utcnow,
+        default=utc_now_naive,
     )

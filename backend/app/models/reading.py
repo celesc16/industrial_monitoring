@@ -1,5 +1,3 @@
-from datetime import datetime
-
 from sqlalchemy import (
     Boolean,
     Column,
@@ -11,6 +9,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
+from app.core.time import utc_now_naive
 from app.db.base import Base
 
 
@@ -22,7 +21,7 @@ class Reading(Base):
     timestamp = Column(
         DateTime,
         nullable=False,
-        default=datetime.utcnow,
+        default=utc_now_naive,
         index=True,
     )
 
@@ -34,17 +33,15 @@ class Reading(Base):
     )
 
     temperature = Column(Float, nullable=False)
-    vibration = Column(Float, nullable=False)
-    pressure = Column(Float, nullable=False)
+    humidity = Column(Float, nullable=True)
+    door_open = Column(Boolean, nullable=True)
 
-    prediction = Column(Integer, nullable=False)
     is_anomaly = Column(
         Boolean,
         nullable=False,
         default=False,
         index=True,
     )
-    anomaly_score = Column(Float, nullable=False)
 
     sensor = relationship(
         "Sensor",

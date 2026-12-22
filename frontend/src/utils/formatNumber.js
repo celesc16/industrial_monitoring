@@ -15,6 +15,11 @@ function getNumberFormatter(decimals) {
 }
 
 export function formatNumber(value, decimals = 2) {
+  // Number(null) es 0: un dato ausente no debe mostrarse como cero.
+  if (value === null || value === undefined) {
+    return "—";
+  }
+
   const numericValue = Number(value);
 
   if (!Number.isFinite(numericValue)) {

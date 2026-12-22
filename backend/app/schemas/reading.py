@@ -6,8 +6,8 @@ from pydantic import BaseModel, ConfigDict
 class SensorReadingIn(BaseModel):
     sensor_id: str
     temperature: float
-    vibration: float
-    pressure: float
+    humidity: float | None = None
+    door_open: bool | None = None
 
 
 class ReadingOut(BaseModel):
@@ -19,11 +19,9 @@ class ReadingOut(BaseModel):
     timestamp: datetime
     sensor_id: str
     temperature: float
-    vibration: float
-    pressure: float
-    prediction: int
+    humidity: float | None = None
+    door_open: bool | None = None
     is_anomaly: bool
-    anomaly_score: float
 
 
 class LatestReading(BaseModel):
@@ -33,8 +31,8 @@ class LatestReading(BaseModel):
 
     sensor_id: str
     temperature: float
-    vibration: float
-    pressure: float
+    humidity: float | None = None
+    door_open: bool | None = None
     is_anomaly: bool
     timestamp: datetime
 

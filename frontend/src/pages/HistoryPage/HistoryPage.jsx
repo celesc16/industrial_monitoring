@@ -62,7 +62,7 @@ export default function HistoryPage() {
 
           <p className={styles.description}>
             Consultá y filtrá las mediciones
-            registradas por los sensores de la planta.
+            registradas por los sensores de cadena de frío.
           </p>
         </div>
 

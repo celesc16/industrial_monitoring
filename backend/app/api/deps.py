@@ -2,7 +2,6 @@ import jwt
 from fastapi import (
     Depends,
     HTTPException,
-    Request,
     WebSocket,
     WebSocketException,
     status,
@@ -13,16 +12,10 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models.user import Role, User
-from app.services.ml_model import AnomalyDetector
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 UNAUTHORIZED_HEADERS = {"WWW-Authenticate": "Bearer"}
-
-
-def get_detector(request: Request) -> AnomalyDetector:
-    """Devuelve la instancia del modelo de IA cargada una sola vez en el startup."""
-    return request.app.state.detector
 
 
 def get_user_from_token(token: str, db: Session) -> User:

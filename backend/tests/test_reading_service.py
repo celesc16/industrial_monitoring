@@ -21,21 +21,18 @@ def _make_reading(
     *,
     timestamp: datetime,
     sensor_id: str = "SENSOR-001",
-    temperature: float = 60.0,
-    vibration: float = 1.5,
-    pressure: float = 100.0,
+    temperature: float = 5.0,
+    humidity: float | None = 45.0,
+    door_open: bool | None = False,
     is_anomaly: bool = False,
-    anomaly_score: float = 0.2,
 ) -> Reading:
     return Reading(
         timestamp=timestamp,
         sensor_id=sensor_id,
         temperature=temperature,
-        vibration=vibration,
-        pressure=pressure,
-        prediction=-1 if is_anomaly else 1,
+        humidity=humidity,
+        door_open=door_open,
         is_anomaly=is_anomaly,
-        anomaly_score=anomaly_score,
     )
 
 
@@ -92,19 +89,35 @@ class TestGenerateReadingsCsv:
         reading = _make_reading(
             timestamp=datetime(2026, 1, 15, 14, 30, 45),
             sensor_id="SENSOR-001",
-            temperature=60.1234,
-            vibration=1.5678,
-            pressure=100.9876,
+            temperature=5.1234,
+            humidity=45.678,
+            door_open=True,
             is_anomaly=True,
-            anomaly_score=-0.54321,
         )
 
         content = "".join(generate_readings_csv([reading]))
 
         assert "Sensor;Temperatura" in content
+        assert "Humedad (%)" in content
+        assert "Puerta" in content
         assert "SENSOR-001" in content
         assert "Anomalía" in content
-        assert "-0,5432" in content
+        assert "5,12" in content
+        assert "45,68" in content
+        assert "Abierta" in content
+        assert "Score" not in content
+
+    def test_row_without_optional_values(self):
+        reading = _make_reading(
+            timestamp=datetime(2026, 1, 15, 14, 30, 45),
+            humidity=None,
+            door_open=None,
+        )
+
+        content = "".join(generate_readings_csv([reading]))
+
+        assert "Cerrada" not in content
+        assert "Abierta" not in content
 
     def test_empty_readings_only_header(self):
         content = "".join(generate_readings_csv([]))
@@ -116,7 +129,7 @@ class TestGenerateReadingsCsv:
         name = create_readings_csv_filename()
 
         assert re.fullmatch(
-            r"lecturas_industriales_\d{8}_\d{6}\.csv",
+            r"lecturas_cadena_frio_\d{8}_\d{6}\.csv",
             name,
         )
 
@@ -127,20 +140,19 @@ def _seed_three_readings(db) -> None:
         _make_reading(
             timestamp=now,
             sensor_id="SENSOR-001",
-            temperature=60.0,
+            temperature=5.0,
             is_anomaly=False,
         ),
         _make_reading(
             timestamp=now - timedelta(minutes=1),
             sensor_id="SENSOR-001",
-            temperature=92.0,
+            temperature=12.0,
             is_anomaly=True,
-            anomaly_score=-0.4,
         ),
         _make_reading(
             timestamp=now - timedelta(minutes=2),
             sensor_id="SENSOR-002",
-            temperature=55.0,
+            temperature=10.0,
             is_anomaly=False,
         ),
     ])

@@ -11,7 +11,6 @@ from app.api.v1.endpoints.websocket import router as websocket_router
 from app.core.config import settings
 from app.core.logging_config import setup_logging
 from app.db.session import init_db
-from app.services.ml_model import AnomalyDetector
 from app.services.mqtt_client import MQTTHandler
 
 setup_logging()
@@ -23,10 +22,8 @@ async def lifespan(app: FastAPI):
     # --- startup ---
     init_db()
 
-    app.state.detector = AnomalyDetector(settings.model_path)
-
     loop = asyncio.get_event_loop()
-    app.state.mqtt_handler = MQTTHandler(app.state.detector, loop)
+    app.state.mqtt_handler = MQTTHandler(loop)
     try:
         app.state.mqtt_handler.start()
     except Exception:

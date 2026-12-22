@@ -20,6 +20,8 @@ import { usePolledData } from "../../hooks/usePolledData";
 import { useSensors } from "../../hooks/useSensors";
 import { useSensorStats } from "../../hooks/useSensorStats";
 
+import { getTempRange } from "../../utils/formatReading";
+
 import styles from "./DashboardPage.module.css";
 
 export default function DashboardPage() {
@@ -190,7 +192,7 @@ export default function DashboardPage() {
         <div className={styles.monitorGrid}>
           <LiveChart
             points={selectedPoints}
-            sensorId={selectedSensorId}
+            range={getTempRange(selectedSensor)}
           />
 
           <div className={styles.sideColumn}>

@@ -1,10 +1,11 @@
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.time import utc_now_naive
 from app.models.reading import Reading
-from app.models.sensor import Sensor
+from app.models.sensor import Sensor, resolve_temp_range
 
 
 def get_connection_status(sensor: Sensor) -> str:
@@ -14,7 +15,7 @@ def get_connection_status(sensor: Sensor) -> str:
     if sensor.last_seen_at is None:
         return "offline"
 
-    offline_limit = datetime.utcnow() - timedelta(
+    offline_limit = utc_now_naive() - timedelta(
         seconds=settings.sensor_offline_seconds
     )
 
@@ -41,12 +42,17 @@ def serialize_sensor(
     sensor: Sensor,
 ) -> dict:
     latest_reading = get_latest_reading(db, sensor.id)
+    min_temp, max_temp = resolve_temp_range(sensor)
 
     return {
         "id": sensor.id,
         "name": sensor.name,
         "location": sensor.location,
         "description": sensor.description,
+        "equipment_type": sensor.equipment_type,
+        "min_temp": min_temp,
+        "max_temp": max_temp,
+        "calibrated_at": sensor.calibrated_at,
         "is_active": sensor.is_active,
         "connection_status": get_connection_status(sensor),
         "last_seen_at": sensor.last_seen_at,

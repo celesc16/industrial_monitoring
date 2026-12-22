@@ -69,7 +69,7 @@ export default function SensorsPage() {
       <header className={styles.pageHeader}>
         <div>
           <span className={styles.eyebrow}>
-            INFRAESTRUCTURA INDUSTRIAL
+            CADENA DE FRÍO
           </span>
 
           <h1 className={styles.title}>Sensores</h1>
@@ -135,7 +135,7 @@ export default function SensorsPage() {
 
             <p>
               Registra sensores en el backend para comenzar a
-              monitorear la planta.
+              monitorear la cadena de frío.
             </p>
           </div>
         ) : (

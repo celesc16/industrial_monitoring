@@ -1,33 +1,56 @@
+import { formatNumber } from "../../utils/formatNumber";
+import {
+  formatDoor,
+  formatTempRange,
+  getTempRange,
+} from "../../utils/formatReading";
 import styles from "./SensorReadout.module.css";
 
-const READOUTS = [
-  { key: "temperature", label: "Temperatura", unit: "°C" },
-  { key: "vibration", label: "Vibración", unit: "mm/s" },
-  { key: "pressure", label: "Presión", unit: "kPa" },
-];
+export default function SensorReadout({ latest, sensor }) {
+  const readouts = [
+    {
+      label: "Temperatura",
+      value: formatNumber(latest?.temperature),
+      unit: "°C",
+    },
+    {
+      label: "Humedad",
+      value: formatNumber(latest?.humidity),
+      unit: "%",
+    },
+    { label: "Puerta", value: formatDoor(latest?.door_open) },
+  ];
 
-export default function SensorReadout({ latest }) {
   return (
     <div className="panel">
       <div className="panel__header">
-        <h2 className="panel__title">Sensor {latest?.sensor_id ?? "—"}</h2>
+        <h2 className="panel__title">
+          Sensor {latest?.sensor_id ?? sensor?.id ?? "—"}
+        </h2>
         {latest && (
           <span className={`badge ${latest.is_anomaly ? "badge--danger" : "badge--success"}`}>
-            score {latest.anomaly_score}
+            {latest.is_anomaly ? "Fuera de rango" : "En rango"}
           </span>
         )}
       </div>
 
       <div className={styles.readouts}>
-        {READOUTS.map((r) => (
-          <div key={r.key} className={styles.readout}>
+        {readouts.map((r) => (
+          <div key={r.label} className={styles.readout}>
             <span className={styles.label}>{r.label}</span>
             <span className={styles.value}>
-              {latest ? latest[r.key] : "--"}
-              <span className={styles.unit}>{r.unit}</span>
+              {r.value}
+              {r.unit && <span className={styles.unit}>{r.unit}</span>}
             </span>
           </div>
         ))}
+
+        <div className={styles.readout}>
+          <span className={styles.label}>Rango permitido</span>
+          <span className={styles.range}>
+            {formatTempRange(getTempRange(sensor))}
+          </span>
+        </div>
       </div>
     </div>
   );

@@ -52,3 +52,31 @@
   height: 7px;
   border-radius: 2px;
 }
+
+.legendBand {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+.rangeBand {
+  background: color-mix(in srgb, var(--color-success) 22%, transparent);
+  border: 1px dashed var(--color-success);
+}
+.anomalyBand {
+  background: color-mix(in srgb, var(--color-danger) 35%, transparent);
+}
+
+.plotTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 4px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+.plotTitle:first-child {
+  margin-top: 0;
+}
+.plotDetail {
+  color: var(--color-text-faint);
+}
