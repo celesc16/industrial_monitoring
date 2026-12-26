@@ -1,14 +1,31 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AuthProvider } from "../../auth/AuthContext";
+import { AuthProvider, useAuth } from "../../auth/AuthContext";
 import { ToastProvider } from "../../components/Toast/ToastContext";
+import { getSensors } from "../../api/client";
+import {
+  getStoredToken,
+  notifySessionExpired,
+  saveSession,
+} from "../../auth/auth";
 import { API_BASE_URL } from "../../config";
 import LoginPage from "./LoginPage";
+
+// Igual que en App: sin sesión, vuelve al ingreso.
+function Dashboard() {
+  const { session } = useAuth();
+
+  return session ? (
+    <div>Dashboard reached</div>
+  ) : (
+    <Navigate to="/login" replace />
+  );
+}
 
 function renderLoginPage() {
   return render(
@@ -19,7 +36,7 @@ function renderLoginPage() {
             <Route path="/login" element={<LoginPage />} />
             <Route
               path="/dashboard"
-              element={<div>Dashboard reached</div>}
+              element={<Dashboard />}
             />
           </Routes>
         </AuthProvider>
@@ -146,6 +163,38 @@ describe("LoginPage", () => {
     expect(
       screen.queryByText("Dashboard reached")
     ).not.toBeInTheDocument();
+  });
+
+  it("returns to the login page when the server rejects the token", async () => {
+    saveSession({ token: "vencido", role: "VIEWER", email: "a@b.com" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({ detail: "Token inválido o expirado." }),
+      })
+    );
+
+    renderLoginPage();
+    expect(screen.getByText("Dashboard reached")).toBeInTheDocument();
+
+    await act(() => getSensors().catch(() => {}));
+
+    expect(
+      await screen.findByText(/Tu sesión venció/)
+    ).toBeInTheDocument();
+    expect(getStoredToken()).toBeNull();
+  });
+
+  it("ignores a late rejection from a previous session", async () => {
+    saveSession({ token: "nuevo", role: "VIEWER", email: "a@b.com" });
+    renderLoginPage();
+
+    act(() => notifySessionExpired("anterior"));
+
+    expect(getStoredToken()).toBe("nuevo");
+    expect(screen.getByText("Dashboard reached")).toBeInTheDocument();
   });
 
   it("stores the session in localStorage after login", async () => {

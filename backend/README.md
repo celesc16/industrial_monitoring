@@ -41,8 +41,12 @@ de mandar el mensaje.
 docker compose up -d mosquitto
 ```
 
-> `allow_anonymous true` en `mosquitto.conf` es solo para desarrollo.
-> Para producción, configurar usuario/contraseña o certificados.
+El broker pide usuario y contraseña: `MQTT_USERNAME` y `MQTT_PASSWORD`, los
+mismos para el broker, el backend y el simulador. Los de `.env_example` son
+solo para desarrollo. Si se cambian, repetir el comando para que los tome.
+
+> La conexión no va cifrada. Para usarlo fuera de una red propia hay que
+> sumar TLS.
 
 ## 4. Preparar la base de datos
 
@@ -52,7 +56,7 @@ alembic upgrade head
 
 Crea las tablas en la base de `DATABASE_URL`. Hay que correrlo la primera vez
 y cada vez que se agregue una migración: si falta alguna, el backend no arranca
-y lo indica. Los equipos y usuarios de ejemplo se cargan al iniciar el backend.
+y lo indica. Los equipos de ejemplo se cargan al iniciar el backend.
 
 > Una base `monitoreo.db` creada antes de usar migraciones no se puede
 > actualizar. Renombrala o borrala y corré el comando para empezar de cero.
@@ -145,12 +149,32 @@ backend, sin modificar las lecturas.
 
 ### Autenticación y roles (RBAC)
 
-Al iniciar la app se crean automáticamente dos cuentas demo si no existen:
+Todas las rutas de datos piden sesión. Solo son públicas el ingreso, el chequeo
+de salud y la documentación interactiva.
+
+Con `SEED_DEMO_USERS=true`, al iniciar se crean dos cuentas demo si no existen:
 
 | Rol      | Email               | Contraseña | Permisos                                                  |
 |----------|---------------------|------------|-----------------------------------------------------------|
-| ADMIN    | `admin@demo.com`    | `1234`     | Consultas + activar/desactivar sensores (controles demo)  |
+| ADMIN    | `admin@demo.com`    | `1234`     | Consultas, activar/desactivar sensores y `simulate`       |
 | VIEWER   | `operario@demo.com` | `1234`     | Consultas (solo lectura)                                  |
+
+Su contraseña es pública, así que son solo para desarrollo. Al desactivar la
+opción no se borran las que ya existan.
+
+Para crear un usuario propio (`ADMIN` por defecto, o `--role VIEWER`):
+
+```bash
+python -m app.create_user persona@ejemplo.com
+```
+
+### Producción
+
+Con `ENVIRONMENT=production` el backend no arranca si `JWT_SECRET` es uno de
+ejemplo o tiene menos de 32 caracteres, si `CORS_ORIGINS` permite cualquier
+origen o si `SEED_DEMO_USERS` está activado.
+
+### Obtener un token
 
 Obtener un token JWT:
 

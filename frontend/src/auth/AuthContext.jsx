@@ -2,11 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
 } from "react";
 
 import {
   DEMO_CREDENTIALS,
+  SESSION_EXPIRED_EVENT,
   clearSession,
   loadSession,
   login,
@@ -17,6 +19,20 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(() => loadSession());
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  useEffect(() => {
+    function handleExpired() {
+      clearSession();
+      setSession(null);
+      setSessionExpired(true);
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+
+    return () =>
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+  }, []);
 
   const loginAs = useCallback(async (role) => {
     const credentials = DEMO_CREDENTIALS[role];
@@ -29,6 +45,7 @@ export function AuthProvider({ children }) {
 
     saveSession(nextSession);
     setSession(nextSession);
+    setSessionExpired(false);
 
     return nextSession;
   }, []);
@@ -39,7 +56,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session, loginAs, logout }}>
+    <AuthContext.Provider
+      value={{ session, sessionExpired, loginAs, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

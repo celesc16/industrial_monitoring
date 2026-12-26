@@ -46,7 +46,11 @@ def check_migrations() -> None:
 
 
 def init_db() -> None:
-    from app.db.seed import seed_sensors, seed_users
+    from app.db.seed import (
+        seed_sensors,
+        seed_users,
+        warn_existing_demo_users,
+    )
     from app.services.incident_service import backfill_incidents
 
     check_migrations()
@@ -55,7 +59,12 @@ def init_db() -> None:
 
     try:
         seed_sensors(db)
-        seed_users(db)
+
+        if settings.seed_demo_users:
+            seed_users(db)
+        else:
+            warn_existing_demo_users(db)
+
         backfill_incidents(db)
     finally:
         db.close()

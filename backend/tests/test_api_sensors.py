@@ -6,14 +6,14 @@ from app.models.sensor import Sensor
 
 
 class TestGetSensors:
-    def test_returns_seeded_sensors(self, client):
-        response = client.get("/api/v1/sensors")
+    def test_returns_seeded_sensors(self, viewer_client):
+        response = viewer_client.get("/api/v1/sensors")
 
         assert response.status_code == 200
         assert len(response.json()) == 5
 
-    def test_sensor_shape(self, client):
-        response = client.get("/api/v1/sensors")
+    def test_sensor_shape(self, viewer_client):
+        response = viewer_client.get("/api/v1/sensors")
 
         sensor = response.json()[0]
         assert set(sensor.keys()) == {
@@ -33,8 +33,8 @@ class TestGetSensors:
             "latest_reading",
         }
 
-    def test_sensor_exposes_equipment_range(self, client):
-        response = client.get("/api/v1/sensors/SENSOR-001")
+    def test_sensor_exposes_equipment_range(self, viewer_client):
+        response = viewer_client.get("/api/v1/sensors/SENSOR-001")
 
         assert response.status_code == 200
         body = response.json()
@@ -45,14 +45,14 @@ class TestGetSensors:
 
 
 class TestGetSensor:
-    def test_get_existing_sensor(self, client):
-        response = client.get("/api/v1/sensors/SENSOR-001")
+    def test_get_existing_sensor(self, viewer_client):
+        response = viewer_client.get("/api/v1/sensors/SENSOR-001")
 
         assert response.status_code == 200
         assert response.json()["id"] == "SENSOR-001"
 
-    def test_get_unknown_sensor_returns_404(self, client):
-        response = client.get("/api/v1/sensors/NO-EXISTE")
+    def test_get_unknown_sensor_returns_404(self, viewer_client):
+        response = viewer_client.get("/api/v1/sensors/NO-EXISTE")
 
         assert response.status_code == 404
         assert "no está registrado" in response.json()["detail"]

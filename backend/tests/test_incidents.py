@@ -230,9 +230,10 @@ class TestPipelineAndApi:
 
     def test_list_and_filters(self, client, auth):
         headers = auth("operario@demo.com")
-        self._send(client, headers, 12.0, times=3)
-        self._send(client, headers, 5.0)
-        self._send(client, headers, 13.0, times=3)
+        admin_headers = auth()
+        self._send(client, admin_headers, 12.0, times=3)
+        self._send(client, admin_headers, 5.0)
+        self._send(client, admin_headers, 13.0, times=3)
 
         def get(**params):
             response = client.get(

@@ -113,8 +113,5 @@ class TestProtectedEndpoint:
 
 
 class TestPublicEndpoints:
-    def test_read_endpoints_do_not_require_token(self, client):
-        assert client.get("/api/v1/sensors").status_code == 200
-        assert client.get("/api/v1/readings").status_code == 200
-        assert client.get("/api/v1/stats").status_code == 200
+    def test_health_does_not_require_token(self, client):
         assert client.get("/api/v1/health").status_code == 200

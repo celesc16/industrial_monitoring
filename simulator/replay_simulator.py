@@ -52,6 +52,11 @@ DEFAULT_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 DEFAULT_BROKER = os.getenv("MQTT_BROKER", "localhost")
 DEFAULT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 
+# Por defecto, los de desarrollo de backend/docker-compose.yml.
+MQTT_USERNAME = os.getenv("MQTT_USERNAME", "monitoreo")
+MQTT_PASSWORD = os.getenv("MQTT_PASSWORD", "monitoreo")
+CONNECT_TIMEOUT_S = 10.0
+
 
 # ---------------------------------------------------------------------------
 # Escenarios: funciones puras (testeables sin broker)
@@ -422,9 +427,32 @@ def build_topic(sensor_id: str) -> str:
 def connect_mqtt(broker: str, port: int):
     import paho.mqtt.client as mqtt
 
+    answered = threading.Event()
+    result = {}
+
+    def on_connect(client, userdata, flags, reason_code, properties=None):
+        result["reason"] = reason_code
+        answered.set()
+
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    client.username_pw_set(MQTT_USERNAME, MQTT_PASSWORD)
+    client.on_connect = on_connect
     client.connect(broker, port, keepalive=60)
     client.loop_start()
+
+    # El broker responde después de connect(): sin esperar, un usuario
+    # rechazado pasaría inadvertido y las lecturas se perderían.
+    if not answered.wait(CONNECT_TIMEOUT_S):
+        client.loop_stop()
+        raise ConnectionError("el broker no respondió")
+
+    if result["reason"].is_failure:
+        client.disconnect()
+        client.loop_stop()
+        raise ConnectionError(
+            f"conexión rechazada ({result['reason']}). "
+            "Revisá MQTT_USERNAME y MQTT_PASSWORD"
+        )
 
     return client
 

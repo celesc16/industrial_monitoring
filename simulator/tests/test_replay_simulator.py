@@ -470,3 +470,72 @@ class TestDoorState:
 # ---------------------------------------------------------------------------
 def test_build_topic_matches_backend_subscription():
     assert sim.build_topic("SENSOR-001") == "sensores/SENSOR-001/datos"
+
+
+class FakeMqttClient:
+    """Cliente MQTT que responde como lo haría el broker."""
+
+    def __init__(self, reason):
+        self.reason = reason
+        self.credentials = None
+        self.stopped = False
+
+    def username_pw_set(self, username, password):
+        self.credentials = (username, password)
+
+    def connect(self, broker, port, keepalive):
+        pass
+
+    def loop_start(self):
+        if self.reason is not None:
+            self.on_connect(self, None, None, self.reason)
+
+    def loop_stop(self):
+        self.stopped = True
+
+    def disconnect(self):
+        pass
+
+
+class TestConnectMqtt:
+    @pytest.fixture()
+    def connect(self, monkeypatch):
+        import paho.mqtt.client as mqtt
+
+        def _connect(reason):
+            client = FakeMqttClient(reason)
+            monkeypatch.setattr(mqtt, "Client", lambda version: client)
+            monkeypatch.setattr(sim, "CONNECT_TIMEOUT_S", 0.01)
+
+            return client, lambda: sim.connect_mqtt("localhost", 1883)
+
+        return _connect
+
+    @staticmethod
+    def _reason(name):
+        from paho.mqtt.packettypes import PacketTypes
+        from paho.mqtt.reasoncodes import ReasonCode
+
+        return ReasonCode(PacketTypes.CONNACK, name)
+
+    def test_sends_credentials(self, connect):
+        client, run = connect(self._reason("Success"))
+
+        assert run() is client
+        assert client.credentials == (sim.MQTT_USERNAME, sim.MQTT_PASSWORD)
+
+    def test_rejected_credentials_raise(self, connect):
+        client, run = connect(self._reason("Not authorized"))
+
+        with pytest.raises(ConnectionError, match="MQTT_PASSWORD"):
+            run()
+
+        assert client.stopped
+
+    def test_no_answer_raises(self, connect):
+        client, run = connect(None)
+
+        with pytest.raises(ConnectionError, match="no respondió"):
+            run()
+
+        assert client.stopped

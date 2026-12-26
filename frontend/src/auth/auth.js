@@ -17,6 +17,8 @@ export const DEMO_CREDENTIALS = Object.freeze({
 
 const SESSION_STORAGE_KEY = "industrial_monitor_session";
 
+export const SESSION_EXPIRED_EVENT = "session-expired";
+
 export async function login({ email, password }) {
   const response = await fetch(`${API_BASE_URL}/api/login`, {
     method: "POST",
@@ -62,6 +64,14 @@ export function loadSession() {
 
 export function clearSession() {
   localStorage.removeItem(SESSION_STORAGE_KEY);
+}
+
+// Avisa que el servidor rechazó el token. Se ignora si ya no es el de la
+// sesión actual: puede ser la respuesta tardía de una sesión anterior.
+export function notifySessionExpired(token) {
+  if (token && token === getStoredToken()) {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
 }
 
 export function getStoredToken() {

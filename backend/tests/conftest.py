@@ -147,3 +147,11 @@ def auth(client, db):
         }
 
     return _auth
+
+
+@pytest.fixture()
+def viewer_client(client, auth):
+    """Cliente con sesión de operario."""
+    client.headers.update(auth("operario@demo.com"))
+
+    return client

@@ -36,8 +36,8 @@ def _add_readings(db) -> None:
 
 
 class TestStats:
-    def test_empty_db(self, client):
-        response = client.get("/api/v1/stats")
+    def test_empty_db(self, viewer_client):
+        response = viewer_client.get("/api/v1/stats")
 
         assert response.status_code == 200
         body = response.json()
@@ -46,10 +46,10 @@ class TestStats:
         assert body["anomalies_last_24h"] == 0
         assert body["latest_reading"] is None
 
-    def test_counts(self, client, db):
+    def test_counts(self, viewer_client, db):
         _add_readings(db)
 
-        response = client.get("/api/v1/stats")
+        response = viewer_client.get("/api/v1/stats")
 
         assert response.status_code == 200
         body = response.json()
@@ -59,10 +59,10 @@ class TestStats:
         assert body["latest_reading"]["sensor_id"] == "SENSOR-001"
         assert body["latest_reading"]["is_anomaly"] is False
 
-    def test_filtered_by_sensor(self, client, db):
+    def test_filtered_by_sensor(self, viewer_client, db):
         _add_readings(db)
 
-        response = client.get(
+        response = viewer_client.get(
             "/api/v1/stats", params={"sensor_id": "SENSOR-002"}
         )
 

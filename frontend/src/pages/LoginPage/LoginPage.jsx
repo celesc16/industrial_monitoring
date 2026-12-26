@@ -8,7 +8,7 @@ import styles from "./LoginPage.module.css";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { session, loginAs } = useAuth();
+  const { session, sessionExpired, loginAs } = useAuth();
 
   const [pendingRole, setPendingRole] = useState(null);
   const [error, setError] = useState(null);
@@ -52,6 +52,12 @@ export default function LoginPage() {
             explorar la plataforma.
           </p>
         </header>
+
+        {sessionExpired && !error && (
+          <p className={styles.notice} role="status">
+            Tu sesión venció. Volvé a ingresar.
+          </p>
+        )}
 
         <div className={styles.buttons}>
           {Object.entries(DEMO_CREDENTIALS).map(
