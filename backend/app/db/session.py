@@ -1,7 +1,12 @@
-from sqlalchemy import create_engine, inspect, text
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.config import settings
+from app.core.config import BASE_DIR, settings
+
+MIGRATIONS_DIR = BASE_DIR.parent / "migrations"
 
 connect_args = (
     {"check_same_thread": False}
@@ -21,35 +26,30 @@ SessionLocal = sessionmaker(
 )
 
 
-# Columnas del modelo de IA que se quitó. Eran obligatorias, así que si
-# siguen en la tabla no se puede guardar ninguna lectura.
-REMOVED_READING_COLUMNS = ("prediction", "anomaly_score")
+def check_migrations() -> None:
+    """Corta el arranque si la base no tiene aplicada la última migración."""
+    config = Config()
+    config.set_main_option(
+        "script_location", str(MIGRATIONS_DIR).replace("%", "%%")
+    )
+    expected = ScriptDirectory.from_config(config).get_current_head()
 
+    with engine.connect() as connection:
+        current = MigrationContext.configure(connection).get_current_revision()
 
-def drop_removed_columns() -> None:
-    """Adapta una base creada antes de quitar el modelo de IA."""
-    existing = {
-        column["name"]
-        for column in inspect(engine).get_columns("readings")
-    }
-
-    with engine.begin() as connection:
-        for name in REMOVED_READING_COLUMNS:
-            if name in existing:
-                connection.execute(
-                    text(f"ALTER TABLE readings DROP COLUMN {name}")
-                )
+    if current != expected:
+        raise RuntimeError(
+            "La base de datos no está actualizada "
+            f"(tiene {current or 'ninguna migración'}, se espera {expected}). "
+            "Corré 'alembic upgrade head' antes de iniciar el backend."
+        )
 
 
 def init_db() -> None:
-    from app.db.base import Base
-
-    from app.models import Incident, Reading, Sensor, User  # noqa: F401
     from app.db.seed import seed_sensors, seed_users
     from app.services.incident_service import backfill_incidents
 
-    Base.metadata.create_all(bind=engine)
-    drop_removed_columns()
+    check_migrations()
 
     db = SessionLocal()
 

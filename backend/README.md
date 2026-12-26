@@ -11,7 +11,8 @@ Recibe temperatura, humedad y estado de puerta, guarda las mediciones, detecta t
 - FastAPI
 - MQTT (Mosquitto)
 - WebSocket
-- SQLite por defecto (configurable con `DATABASE_URL`)
+- SQLite por defecto o PostgreSQL (configurable con `DATABASE_URL`)
+- Alembic para las migraciones
 - Docker
 
 ## 1. Instalar dependencias
@@ -43,13 +44,48 @@ docker compose up -d mosquitto
 > `allow_anonymous true` en `mosquitto.conf` es solo para desarrollo.
 > Para producción, configurar usuario/contraseña o certificados.
 
-## 4. Levantar el backend
+## 4. Preparar la base de datos
+
+```bash
+alembic upgrade head
+```
+
+Crea las tablas en la base de `DATABASE_URL`. Hay que correrlo la primera vez
+y cada vez que se agregue una migración: si falta alguna, el backend no arranca
+y lo indica. Los equipos y usuarios de ejemplo se cargan al iniciar el backend.
+
+> Una base `monitoreo.db` creada antes de usar migraciones no se puede
+> actualizar. Renombrala o borrala y corré el comando para empezar de cero.
+
+Por defecto se usa SQLite. Para usar PostgreSQL:
+
+```bash
+docker compose up -d postgres
+```
+
+y en `.env`:
+
+```
+DATABASE_URL=postgresql+psycopg://monitoreo:monitoreo@localhost:5433/monitoreo
+```
+
+### Cambiar el esquema
+
+Después de modificar un modelo, generar la migración, revisarla y aplicarla:
+
+```bash
+alembic revision --autogenerate -m "descripcion del cambio"
+alembic upgrade head
+```
+
+## 5. Levantar el backend
 
 ```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-(o `docker compose up --build` para levantar backend + Mosquitto juntos)
+(o `docker compose up --build` para levantar backend, PostgreSQL y Mosquitto
+juntos: aplica las migraciones solo y guarda los datos en un volumen)
 
 - WebSocket en vivo: `ws://localhost:8000/ws?token=<token>`
 - Histórico: `GET http://localhost:8000/api/v1/readings?page=1&page_size=20`
@@ -104,9 +140,8 @@ el incidente. Es una orientación, no un diagnóstico:
 | `sin_determinar` | El sensor no informa el estado de la puerta                  |
 | `falla_equipo`   | Ninguna de las anteriores: equipo de frío o sensor           |
 
-La tabla `incidents` se crea sola al arrancar el backend. Si la base ya tenía
-lecturas, los incidentes anteriores se arman en ese primer arranque, sin
-modificar las lecturas.
+Si la base tiene lecturas pero ningún incidente, se arman al arrancar el
+backend, sin modificar las lecturas.
 
 ### Autenticación y roles (RBAC)
 
@@ -186,7 +221,7 @@ El cálculo vive en `app/domains/maintenance_scheduler/service.py`
 `MaintenanceRepository`, y el endpoint solo mapea excepciones de dominio a
 HTTP.
 
-## 5. Probar de punta a punta
+## 6. Probar de punta a punta
 
 **Opción A — con el simulador real (MQTT):**
 
@@ -215,8 +250,16 @@ curl -X POST http://localhost:8000/api/v1/simulate \
   -d '{"sensor_id": "SENSOR-001", "temperature": 12.5, "humidity": 55, "door_open": true}'
 ```
 
-## 6. Correr los tests
+## 7. Correr los tests
 
 ```bash
 pytest
+```
+
+Usan SQLite en memoria. Para correrlos contra PostgreSQL, indicar una base cuyo
+nombre termine en `_test`, porque **se vacía en cada test**:
+
+```bash
+docker compose exec postgres createdb -U monitoreo monitoreo_test
+TEST_DATABASE_URL=postgresql+psycopg://monitoreo:monitoreo@localhost:5433/monitoreo_test pytest
 ```
