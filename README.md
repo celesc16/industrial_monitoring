@@ -1,5 +1,7 @@
 # Industrial Monitoring — Cadena de frío
 
+[![Tests](https://github.com/celesc16/industrial_monitoring/actions/workflows/tests.yml/badge.svg?branch=develop)](https://github.com/celesc16/industrial_monitoring/actions/workflows/tests.yml?query=branch%3Adevelop)
+
 Sistema de monitoreo en tiempo real para equipos de cadena de frío (heladeras de vacunas, cámaras y salas climatizadas). Recibe temperatura, humedad y estado de la puerta por MQTT, detecta cuándo un equipo se sale de su rango permitido, avisa por Telegram y muestra todo en un dashboard web.
 
 ---
@@ -76,6 +78,12 @@ python replay_simulator.py --speed x10
 cd frontend
 npm run dev
 ```
+
+---
+
+## Tests
+
+Cada módulo explica cómo correr sus tests en su README. GitHub Actions los corre todos, junto con el build del frontend, en cada push y pull request.
 
 ---
 
