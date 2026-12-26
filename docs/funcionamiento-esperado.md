@@ -157,7 +157,6 @@ Comportamiento general:
 | **Control de calibración** | Registrar cada calibración y ver si está al día, por vencer, vencida o sin fecha |
 | **Reporte por equipo** | Tiempo fuera de rango en un período, temperaturas extremas e incidentes, para auditorías. El tiempo sin datos se informa aparte y no cuenta como correcto |
 | **Seguridad para uso real** | Sesión obligatoria en todas las consultas, cuentas propias en lugar de las de demostración y conexión autenticada de los sensores |
-| **Base de datos para producción** | PostgreSQL, con las lecturas conservadas al actualizar el sistema |
 
 ## 8. Fuera del alcance
 

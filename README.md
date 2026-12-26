@@ -47,7 +47,7 @@ Ver [`simulator/README.md`](simulator/README.md).
 
 - **Backend:** Python, FastAPI, SQLAlchemy, MQTT (Mosquitto), Docker
 - **Frontend:** React, Vite, Recharts, CSS Modules
-- **Base de datos:** SQLite por defecto; se cambia con `DATABASE_URL`
+- **Base de datos:** SQLite por defecto o PostgreSQL, según `DATABASE_URL`, con migraciones de Alembic
 
 ---
 
@@ -62,6 +62,7 @@ Cada módulo tiene su instalación en su propio README. Con las dependencias ins
 ```bash
 cd backend
 docker compose up -d mosquitto
+alembic upgrade head
 uvicorn app.main:app --reload --port 8000
 ```
 
