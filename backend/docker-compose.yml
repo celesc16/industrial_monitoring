@@ -2,6 +2,17 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: mosquitto-broker
+    # Usuario y contraseña de desarrollo, salvo que se definan en .env.
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:-monitoreo}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-monitoreo}
+    command:
+      - sh
+      - -c
+      - |
+        mosquitto_passwd -b -c /mosquitto/passwd "$$MQTT_USERNAME" "$$MQTT_PASSWORD" &&
+        chown mosquitto:mosquitto /mosquitto/passwd &&
+        exec mosquitto -c /mosquitto/config/mosquitto.conf
     ports:
       - "1883:1883"
     volumes:
@@ -38,6 +49,8 @@ services:
       - .env
     environment:
       MQTT_BROKER: mosquitto
+      MQTT_USERNAME: ${MQTT_USERNAME:-monitoreo}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-monitoreo}
       DATABASE_URL: postgresql+psycopg://monitoreo:${POSTGRES_PASSWORD:-monitoreo}@postgres:5432/monitoreo
     command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"
     depends_on:

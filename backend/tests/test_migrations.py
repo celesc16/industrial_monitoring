@@ -89,7 +89,22 @@ class TestStartup:
 
         assert inspect(app_database).get_table_names() == []
 
-    def test_init_db_loads_initial_data_once(self, app_database, empty_url):
+    def test_init_db_skips_demo_users_by_default(
+        self, app_database, empty_url, monkeypatch
+    ):
+        monkeypatch.setattr(session.settings, "seed_demo_users", False)
+        command.upgrade(alembic_config(empty_url), "head")
+
+        session.init_db()
+
+        with session.SessionLocal() as db:
+            assert db.query(Sensor).count() == 5
+            assert db.query(User).count() == 0
+
+    def test_init_db_loads_initial_data_once(
+        self, app_database, empty_url, monkeypatch
+    ):
+        monkeypatch.setattr(session.settings, "seed_demo_users", True)
         command.upgrade(alembic_config(empty_url), "head")
 
         session.init_db()

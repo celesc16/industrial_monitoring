@@ -69,6 +69,15 @@ class TestSimulateReading:
         assert sensor.last_seen_at is not None
         assert response.status_code == 200
 
+    def test_viewer_returns_403(self, client, auth):
+        response = client.post(
+            SIMULATE_URL,
+            json=VALID_PAYLOAD,
+            headers=auth("operario@demo.com"),
+        )
+
+        assert response.status_code == 403
+
     def test_requires_authentication(self, client):
         response = client.post(SIMULATE_URL, json=VALID_PAYLOAD)
 

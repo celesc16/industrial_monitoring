@@ -25,6 +25,12 @@ python replay_simulator.py --speed x10 --dry-run
 | `--port`    | `1883`               | Puerto MQTT (o variable `MQTT_PORT`)     |
 | `--dry-run` | —                    | Imprime las lecturas sin conectarse      |
 
+El usuario y la contraseña del broker se toman de las variables `MQTT_USERNAME` y `MQTT_PASSWORD`. Por defecto son los de desarrollo (`monitoreo`); si los cambiaste en `backend/.env`, indicá los mismos:
+
+```bash
+MQTT_USERNAME=usuario MQTT_PASSWORD=clave python replay_simulator.py --speed x10
+```
+
 ## Qué CSV usar con cada equipo
 
 Todos los sensores de `--sensors` reciben la misma serie, así que conviene elegir equipos cuyo rango corresponda a los datos:

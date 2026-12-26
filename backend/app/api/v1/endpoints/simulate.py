@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_admin_user
 from app.core.exceptions import InactiveSensorError, SensorNotFoundError
 from app.models.user import User
 from app.schemas.reading import ReadingOut, SensorReadingIn
@@ -12,7 +12,7 @@ router = APIRouter(tags=["simulate"])
 @router.post("/simulate", response_model=ReadingOut)
 async def simulate_reading(
     payload: SensorReadingIn,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     try:
         return await process_reading(payload.model_dump())

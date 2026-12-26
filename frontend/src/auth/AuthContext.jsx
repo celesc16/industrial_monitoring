@@ -2,11 +2,13 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useState,
 } from "react";
 
 import {
   DEMO_CREDENTIALS,
+  SESSION_EXPIRED_EVENT,
   clearSession,
   loadSession,
   login,
@@ -17,6 +19,30 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(() => loadSession());
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  useEffect(() => {
+    function handleExpired() {
+      clearSession();
+      setSession(null);
+      setSessionExpired(true);
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+
+    return () =>
+      window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
+  }, []);
+
+  const loginWith = useCallback(async (credentials) => {
+    const nextSession = await login(credentials);
+
+    saveSession(nextSession);
+    setSession(nextSession);
+    setSessionExpired(false);
+
+    return nextSession;
+  }, []);
 
   const loginAs = useCallback(async (role) => {
     const credentials = DEMO_CREDENTIALS[role];
@@ -25,13 +51,8 @@ export function AuthProvider({ children }) {
       throw new Error(`Rol no soportado: ${role}`);
     }
 
-    const nextSession = await login(credentials);
-
-    saveSession(nextSession);
-    setSession(nextSession);
-
-    return nextSession;
-  }, []);
+    return loginWith(credentials);
+  }, [loginWith]);
 
   const logout = useCallback(() => {
     clearSession();
@@ -39,7 +60,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ session, loginAs, logout }}>
+    <AuthContext.Provider
+      value={{ session, sessionExpired, loginWith, loginAs, logout }}
+    >
       {children}
     </AuthContext.Provider>
   );

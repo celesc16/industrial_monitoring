@@ -134,6 +134,17 @@ DEMO_USERS = [
 ]
 
 
+def warn_existing_demo_users(db: Session) -> None:
+    """Avisa si quedaron cuentas demo de un arranque anterior."""
+    emails = [user_data["email"] for user_data in DEMO_USERS]
+
+    if db.query(User.id).filter(User.email.in_(emails)).first():
+        logger.warning(
+            "SEED_DEMO_USERS está desactivado, pero la base ya tiene "
+            "cuentas demo y siguen funcionando."
+        )
+
+
 def seed_users(db: Session) -> None:
     users_to_create = []
 

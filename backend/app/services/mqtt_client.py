@@ -15,6 +15,12 @@ class MQTTHandler:
     def __init__(self, loop: asyncio.AbstractEventLoop):
         self.loop = loop
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+
+        if settings.mqtt_username:
+            self.client.username_pw_set(
+                settings.mqtt_username, settings.mqtt_password
+            )
+
         self.client.on_connect = self._on_connect
         self.client.on_message = self._on_message
 
@@ -23,7 +29,11 @@ class MQTTHandler:
             logger.info("Conectado al broker MQTT %s:%s", settings.mqtt_broker, settings.mqtt_port)
             client.subscribe(settings.mqtt_topic)
         else:
-            logger.error("Fallo al conectar a MQTT, código: %s", reason_code)
+            logger.error(
+                "El broker MQTT rechazó la conexión (%s). "
+                "Revisá MQTT_USERNAME y MQTT_PASSWORD.",
+                reason_code,
+            )
 
     def _on_message(self, client, userdata, msg):
         try:

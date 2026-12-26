@@ -35,8 +35,8 @@ def _add_readings(db) -> None:
 
 
 class TestGetReadings:
-    def test_empty_db(self, client):
-        response = client.get("/api/v1/readings")
+    def test_empty_db(self, viewer_client):
+        response = viewer_client.get("/api/v1/readings")
 
         assert response.status_code == 200
         body = response.json()
@@ -44,10 +44,10 @@ class TestGetReadings:
         assert body["pagination"]["total_items"] == 0
         assert body["pagination"]["total_pages"] == 0
 
-    def test_returns_readings_sorted_desc(self, client, db):
+    def test_returns_readings_sorted_desc(self, viewer_client, db):
         _add_readings(db)
 
-        response = client.get("/api/v1/readings")
+        response = viewer_client.get("/api/v1/readings")
 
         assert response.status_code == 200
         body = response.json()
@@ -55,10 +55,10 @@ class TestGetReadings:
         timestamps = [item["timestamp"] for item in body["items"]]
         assert timestamps == sorted(timestamps, reverse=True)
 
-    def test_filters_by_sensor(self, client, db):
+    def test_filters_by_sensor(self, viewer_client, db):
         _add_readings(db)
 
-        response = client.get(
+        response = viewer_client.get(
             "/api/v1/readings", params={"sensor_id": "SENSOR-002"}
         )
 
@@ -66,10 +66,10 @@ class TestGetReadings:
         assert body["pagination"]["total_items"] == 1
         assert body["items"][0]["sensor_id"] == "SENSOR-002"
 
-    def test_filters_by_anomaly(self, client, db):
+    def test_filters_by_anomaly(self, viewer_client, db):
         _add_readings(db)
 
-        response = client.get(
+        response = viewer_client.get(
             "/api/v1/readings", params={"is_anomaly": "true"}
         )
 
@@ -77,11 +77,11 @@ class TestGetReadings:
         assert body["pagination"]["total_items"] == 1
         assert body["items"][0]["is_anomaly"] is True
 
-    def test_filters_by_date_range(self, client, db):
+    def test_filters_by_date_range(self, viewer_client, db):
         _add_readings(db)
         now = datetime.now(timezone.utc).replace(tzinfo=None)
 
-        response = client.get(
+        response = viewer_client.get(
             "/api/v1/readings",
             params={
                 "date_from": (now - timedelta(minutes=1, seconds=30)).isoformat()
@@ -91,10 +91,10 @@ class TestGetReadings:
         body = response.json()
         assert body["pagination"]["total_items"] == 2
 
-    def test_pages(self, client, db):
+    def test_pages(self, viewer_client, db):
         _add_readings(db)
 
-        response = client.get(
+        response = viewer_client.get(
             "/api/v1/readings", params={"page": 2, "page_size": 2}
         )
 
@@ -102,20 +102,20 @@ class TestGetReadings:
         assert body["pagination"]["page"] == 2
         assert len(body["items"]) == 1
 
-    def test_invalid_page_rejected(self, client):
-        assert client.get(
+    def test_invalid_page_rejected(self, viewer_client):
+        assert viewer_client.get(
             "/api/v1/readings", params={"page": 0}
         ).status_code == 422
 
-    def test_invalid_page_size_rejected(self, client):
-        assert client.get(
+    def test_invalid_page_size_rejected(self, viewer_client):
+        assert viewer_client.get(
             "/api/v1/readings", params={"page_size": 1000}
         ).status_code == 422
 
-    def test_reading_shape(self, client, db):
+    def test_reading_shape(self, viewer_client, db):
         _add_readings(db)
 
-        item = client.get("/api/v1/readings").json()["items"][0]
+        item = viewer_client.get("/api/v1/readings").json()["items"][0]
         assert set(item.keys()) == {
             "id",
             "timestamp",
@@ -128,10 +128,10 @@ class TestGetReadings:
 
 
 class TestExportReadingsCsv:
-    def test_returns_csv_with_attachment_header(self, client, db):
+    def test_returns_csv_with_attachment_header(self, viewer_client, db):
         _add_readings(db)
 
-        response = client.get("/api/v1/readings/export")
+        response = viewer_client.get("/api/v1/readings/export")
 
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/csv")
@@ -140,10 +140,10 @@ class TestExportReadingsCsv:
             'attachment; filename="lecturas_cadena_frio_'
         )
 
-    def test_csv_contains_rows(self, client, db):
+    def test_csv_contains_rows(self, viewer_client, db):
         _add_readings(db)
 
-        content = client.get("/api/v1/readings/export").text
+        content = viewer_client.get("/api/v1/readings/export").text
 
         assert "Fecha;Hora;Sensor" in content
         assert "Humedad (%)" in content
@@ -151,8 +151,8 @@ class TestExportReadingsCsv:
         assert "SENSOR-001" in content
         assert "SENSOR-002" in content
 
-    def test_empty_export_has_only_header(self, client):
-        content = client.get("/api/v1/readings/export").text
+    def test_empty_export_has_only_header(self, viewer_client):
+        content = viewer_client.get("/api/v1/readings/export").text
 
         lines = content.strip().splitlines()
         assert len(lines) == 1

@@ -22,9 +22,9 @@ El sistema informa y registra. No controla los equipos ni decide si un producto 
 | Rol | Para qué lo usa | Qué puede hacer |
 |-----|-----------------|-----------------|
 | **Operario** (`VIEWER`) | Seguir el estado de los equipos y reaccionar ante un problema | Ver el dashboard, los sensores, los incidentes y el historial; exportar a CSV; calcular el mantenimiento |
-| **Administrador** (`ADMIN`) | Además, gestionar los sensores | Todo lo anterior, más activar y desactivar sensores |
+| **Administrador** (`ADMIN`) | Además, gestionar los sensores | Todo lo anterior, más activar y desactivar sensores y enviar lecturas de prueba por la API |
 
-Para entrar a la web hay que iniciar sesión. La sesión dura 8 horas. Si alguien sin permiso intenta activar o desactivar un sensor, el sistema lo rechaza y no cambia nada.
+Para entrar a la web hay que iniciar sesión. La sesión dura 8 horas; cuando vence, la web vuelve a pedir el ingreso. La API tampoco entrega datos sin sesión. Si alguien sin permiso intenta activar o desactivar un sensor, el sistema lo rechaza y no cambia nada.
 
 ## 3. Qué se monitorea
 
@@ -143,8 +143,8 @@ Comportamiento general:
 ## 6. Límites actuales
 
 - **Falta de datos:** un sensor que deja de enviar aparece fuera de línea en la web, pero no genera un aviso.
-- **Seguridad:** la web pide iniciar sesión, pero las consultas de lecturas, sensores y estadísticas de la API todavía responden sin sesión. Las cuentas incluidas son de demostración. No está listo para usarse en producción.
-- **Carga de prueba:** cualquier usuario con sesión, incluido el operario, puede enviar lecturas de prueba por la API.
+- **Seguridad:** los sensores comparten un mismo usuario para conectarse y la conexión no va cifrada. Las cuentas de demostración tienen una contraseña pública: solo se crean si se habilitan y no se permiten en producción.
+- **Usuarios:** se crean desde la terminal. No hay pantalla para administrarlos ni para cambiar la contraseña.
 - **Equipos:** se cargan desde la configuración inicial. No hay pantalla para crear equipos ni para cambiar su rango o fecha de calibración.
 - **Reinicios:** la cuenta de lecturas para Telegram se pierde al reiniciar el sistema. Un incidente en curso puede generar una segunda alerta.
 - **Datos de prueba:** las mediciones provienen de un [conjunto de datos público](../data/LICENSES.md) y las fallas las genera el simulador. No hay datos para las cámaras de 8 a 15 °C.
@@ -156,7 +156,6 @@ Comportamiento general:
 | **Aviso de sensor sin datos** | Un mensaje cuando un sensor activo deja de enviar y otro cuando vuelve, sin repetirse |
 | **Control de calibración** | Registrar cada calibración y ver si está al día, por vencer, vencida o sin fecha |
 | **Reporte por equipo** | Tiempo fuera de rango en un período, temperaturas extremas e incidentes, para auditorías. El tiempo sin datos se informa aparte y no cuenta como correcto |
-| **Seguridad para uso real** | Sesión obligatoria en todas las consultas, cuentas propias en lugar de las de demostración y conexión autenticada de los sensores |
 
 ## 8. Fuera del alcance
 

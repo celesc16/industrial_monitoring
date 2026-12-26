@@ -1,6 +1,6 @@
 import { API_V1 } from "../config";
 import { ForbiddenError } from "./errors";
-import { getStoredToken } from "../auth/auth";
+import { getStoredToken, notifySessionExpired } from "../auth/auth";
 
 function toBackendUtcDate(value) {
   if (!value) {
@@ -49,11 +49,23 @@ async function buildRequestError(response, path) {
   return new Error(detail);
 }
 
-async function request(path, options = {}) {
+async function authorizedFetch(path, options = {}) {
+  const token = getStoredToken();
+
   const response = await fetch(`${API_V1}${path}`, {
     ...options,
     headers: mergeHeaders(options),
   });
+
+  if (response.status === 401) {
+    notifySessionExpired(token);
+  }
+
+  return response;
+}
+
+async function request(path, options = {}) {
+  const response = await authorizedFetch(path, options);
 
   if (!response.ok) {
     throw await buildRequestError(response, path);
@@ -187,9 +199,8 @@ export async function exportReadingsCsv({
 
   const query = params.toString();
 
-  const response = await fetch(
-    `${API_V1}/readings/export${query ? `?${query}` : ""}`,
-    { headers: mergeHeaders() }
+  const response = await authorizedFetch(
+    `/readings/export${query ? `?${query}` : ""}`
   );
 
   if (!response.ok) {
