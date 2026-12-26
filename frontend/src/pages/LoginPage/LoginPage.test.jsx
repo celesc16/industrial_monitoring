@@ -165,6 +165,32 @@ describe("LoginPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("logs in with an own account", async () => {
+    const fetchMock = mockLoginSuccess("ADMIN");
+    const user = userEvent.setup();
+
+    renderLoginPage();
+
+    await user.type(screen.getByLabelText("Email"), "persona@ejemplo.com");
+    await user.type(
+      screen.getByLabelText("Contraseña"),
+      "una-clave-larga"
+    );
+    await user.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    await screen.findByText("Dashboard reached");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      `${API_BASE_URL}/api/login`,
+      expect.objectContaining({
+        body: JSON.stringify({
+          email: "persona@ejemplo.com",
+          password: "una-clave-larga",
+        }),
+      })
+    );
+  });
+
   it("returns to the login page when the server rejects the token", async () => {
     saveSession({ token: "vencido", role: "VIEWER", email: "a@b.com" });
     vi.stubGlobal(

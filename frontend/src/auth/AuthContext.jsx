@@ -34,13 +34,7 @@ export function AuthProvider({ children }) {
       window.removeEventListener(SESSION_EXPIRED_EVENT, handleExpired);
   }, []);
 
-  const loginAs = useCallback(async (role) => {
-    const credentials = DEMO_CREDENTIALS[role];
-
-    if (!credentials) {
-      throw new Error(`Rol no soportado: ${role}`);
-    }
-
+  const loginWith = useCallback(async (credentials) => {
     const nextSession = await login(credentials);
 
     saveSession(nextSession);
@@ -50,6 +44,16 @@ export function AuthProvider({ children }) {
     return nextSession;
   }, []);
 
+  const loginAs = useCallback(async (role) => {
+    const credentials = DEMO_CREDENTIALS[role];
+
+    if (!credentials) {
+      throw new Error(`Rol no soportado: ${role}`);
+    }
+
+    return loginWith(credentials);
+  }, [loginWith]);
+
   const logout = useCallback(() => {
     clearSession();
     setSession(null);
@@ -57,7 +61,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ session, sessionExpired, loginAs, logout }}
+      value={{ session, sessionExpired, loginWith, loginAs, logout }}
     >
       {children}
     </AuthContext.Provider>

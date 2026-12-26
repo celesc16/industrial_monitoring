@@ -8,7 +8,7 @@ import styles from "./LoginPage.module.css";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { session, sessionExpired, loginAs } = useAuth();
+  const { session, sessionExpired, loginWith, loginAs } = useAuth();
 
   const [pendingRole, setPendingRole] = useState(null);
   const [error, setError] = useState(null);
@@ -17,12 +17,12 @@ export default function LoginPage() {
     return <Navigate to="/dashboard" replace />;
   }
 
-  async function handleLogin(role) {
-    setPendingRole(role);
+  async function handleLogin(pending, signIn) {
+    setPendingRole(pending);
     setError(null);
 
     try {
-      await loginAs(role);
+      await signIn();
       navigate("/dashboard", { replace: true });
     } catch (err) {
       setError(
@@ -31,6 +31,19 @@ export default function LoginPage() {
     } finally {
       setPendingRole(null);
     }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+
+    const data = new FormData(event.currentTarget);
+
+    handleLogin("FORM", () =>
+      loginWith({
+        email: data.get("email").trim(),
+        password: data.get("password"),
+      })
+    );
   }
 
   return (
@@ -48,8 +61,8 @@ export default function LoginPage() {
           <h1 className={styles.title}>Acceso al panel</h1>
 
           <p className={styles.subtitle}>
-            Elegí un perfil de demostración para
-            explorar la plataforma.
+            Ingresá con tu cuenta o elegí un perfil
+            de demostración.
           </p>
         </header>
 
@@ -58,6 +71,36 @@ export default function LoginPage() {
             Tu sesión venció. Volvé a ingresar.
           </p>
         )}
+
+        <form className={styles.form} onSubmit={handleSubmit}>
+          <label className={styles.field}>
+            Email
+            <input
+              type="email"
+              name="email"
+              autoComplete="username"
+              required
+            />
+          </label>
+
+          <label className={styles.field}>
+            Contraseña
+            <input
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+            />
+          </label>
+
+          <button
+            type="submit"
+            className={styles.submitButton}
+            disabled={pendingRole !== null}
+          >
+            {pendingRole === "FORM" ? "Ingresando…" : "Ingresar"}
+          </button>
+        </form>
 
         <div className={styles.buttons}>
           {Object.entries(DEMO_CREDENTIALS).map(
@@ -70,7 +113,9 @@ export default function LoginPage() {
                     ? styles.adminButton
                     : ""
                 }`}
-                onClick={() => handleLogin(role)}
+                onClick={() =>
+                  handleLogin(role, () => loginAs(role))
+                }
                 disabled={pendingRole !== null}
               >
                 <i
